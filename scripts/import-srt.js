@@ -85,10 +85,51 @@ try {
   
   const videoData = JSON.parse(fs.readFileSync(jsonPath, "utf-8"));
   videoData.subtitles = subtitles;
+
+  // Tự động tính toán thời lượng các Scene dựa trên mốc thời gian phụ đề SRT
+  const FPS = 30;
+  const TRANSITION_FRAMES = 22;
+  let accumulatedFrames = 0;
+
+  if (videoData.scenes && Array.isArray(videoData.scenes)) {
+    console.log("\n🔄 Đang tính toán lại thời lượng cho các slide/scene...");
+    videoData.scenes.forEach((scene, index) => {
+      const isLastScene = index === videoData.scenes.length - 1;
+      const from = index === 0 ? 0 : accumulatedFrames - TRANSITION_FRAMES;
+
+      if (isLastScene && subtitles.length > 0) {
+        // Auto trim Outro scene duration to match the last subtitle end timestamp + 60 static frames (2s CTA hold)
+        const lastSubEnd = subtitles[subtitles.length - 1].end;
+        const targetEndFrame = Math.round((lastSubEnd + 2.0) * FPS);
+        const duration = Math.max(90, targetEndFrame - from);
+        scene.durationInFrames = duration;
+      } else if (!scene.durationInFrames || scene.durationInFrames <= 0) {
+        let targetEndTime;
+        const endIdx = scene.endSubtitleIndex;
+        
+        if (typeof endIdx === "number" && subtitles[endIdx]) {
+          targetEndTime = subtitles[endIdx].end;
+        } else {
+          const defaults = [5, 17, 35, 46];
+          targetEndTime = defaults[index] || (5 + index * 10);
+        }
+
+        const targetEndFrame = Math.round(targetEndTime * FPS);
+        const duration = Math.max(90, targetEndFrame - from);
+
+        scene.durationInFrames = duration;
+      }
+      
+      accumulatedFrames = from + scene.durationInFrames;
+      
+      console.log(`  🎬 Scene ${index + 1} (${scene.type}): duration = ${scene.durationInFrames} frames (${(scene.durationInFrames / FPS).toFixed(2)}s), từ frame ${from} đến ${accumulatedFrames}`);
+    });
+    console.log(`⏱️ Tổng thời lượng video mới: ${(accumulatedFrames / FPS).toFixed(2)}s (${accumulatedFrames} frames)\n`);
+  }
   
   fs.writeFileSync(jsonPath, JSON.stringify(videoData, null, 2), "utf-8");
   
-  console.log("🎉 THÀNH CÔNG! Đã cập nhật phụ đề Karaoke vào file 'src/data/video-data.json'.");
+  console.log("🎉 THÀNH CÔNG! Đã cập nhật phụ đề Karaoke & thời lượng Scene vào file 'src/data/video-data.json'.");
   console.log("🚀 Giờ bạn có thể chạy 'node render.js' để xuất video!");
   
 } catch (error) {

@@ -4,19 +4,35 @@
   "private": true,
   "scripts": {
     "start": "remotion studio",
+    "studio:v2:api": "node --experimental-strip-types src/v2/server.mts",
+    "studio:v2": "node scripts/start-video-studio.cjs",
     "build": "remotion render src/index.ts IntroVideo out/intro.mp4",
     "render": "node render.js",
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
+    "test:v2": "node scripts/test-v2-core.cjs",
+    "test:v2:api": "node scripts/test-v2-api.cjs",
+    "test:v2:real-media": "node scripts/test-v2-real-media.cjs",
+    "test:v2:ai": "node scripts/test-v2-ai.cjs",
     "upgrade": "remotion upgrade"
   },
   "dependencies": {
-    "@remotion/cli": "^4.0.190",
-    "@remotion/google-fonts": "^4.0.490",
+    "@remotion/cli": "4.0.490",
+    "@remotion/google-fonts": "4.0.490",
+    "@remotion/paths": "4.0.490",
+    "@remotion/player": "4.0.490",
+    "@remotion/shapes": "4.0.490",
+    "esbuild": "0.28.1",
+    "gsap": "^3.15.0",
+    "lucide-react": "^1.26.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "remotion": "^4.0.190"
+    "remotion": "4.0.490",
+    "zod": "4.3.6"
   },
   "devDependencies": {
+    "@types/dom-mediacapture-transform": "^0.1.12",
     "@types/react": "^18.3.3",
+    "@types/react-dom": "18.3.7",
     "typescript": "^5.5.4"
   }
 }

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "id": "fixture-minimal-v2",
+  "projectId": "fixture-local",
+  "revision": 1,
+  "title": "Demo chữ và ảnh",
+  "language": "vi",
+  "canvas": { "width": 1080, "height": 1920, "fps": 30 },
+  "themeId": "modern",
+  "styleProfileId": "knowledge",
+  "diversity": { "enabled": true, "seed": "fixture-seed", "intensity": "medium" },
+  "planner": { "kind": "manual", "version": "fixture-1" },
+  "scenes": [
+    { "id": "fixture-hook", "type": "hook", "layoutId": "hook.typography", "durationMs": 3000, "title": "Một câu chuyện bắt đầu từ câu hỏi", "speakerText": "Một câu hỏi", "assets": [], "motion": { "id": "rise" }, "transitionIn": { "id": "cut", "durationMs": 0 }, "lock": {}, "data": { "headline": "Một câu chuyện bắt đầu từ câu hỏi", "kicker": "DEMO V2" } },
+    { "id": "fixture-text", "type": "text-story", "layoutId": "text.center", "durationMs": 3000, "title": "Ý tưởng rõ ràng", "speakerText": "Một đoạn minh họa ngắn, không gắn với dữ kiện lịch sử.", "assets": [], "motion": { "id": "fade" }, "transitionIn": { "id": "crossfade", "durationMs": 400 }, "lock": {}, "data": { "lines": ["Một đoạn minh họa ngắn", "không gắn với dữ kiện lịch sử."] } }
+  ],
+  "audio": { "voice": null, "music": null },
+  "captions": { "enabled": false, "styleId": "default", "offsetMs": 0, "segments": [] },
+  "durationPolicy": "manual",
+  "targetDurationMs": 5600,
+  "createdAt": "2026-12-26T00:00:00.000Z"
+}

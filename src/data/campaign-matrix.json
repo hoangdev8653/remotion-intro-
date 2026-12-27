@@ -1,0 +1,529 @@
+{
+  "campaigns": [
+    {
+      "id": "dien_bien_phu_1954",
+      "name": "Chiến dịch Điện Biên Phủ 1954",
+      "period": "Kháng chiến chống Pháp",
+      "subTopics": [
+        {
+          "id": "vo_nguyen_giap_quyets_dinh_lich_su",
+          "title": "1. Quyết định lịch sử: Chuyển từ 'Đánh nhanh' sang 'Đánh chắc tiến chắc' vào phút 89",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "doi_a1_qua_bom_1_tan",
+          "title": "2. Trận đồi A1 & Quả bộc phá 1 tấn TNT làm rung chuyển lòng đất Điện Biên",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "xe_dap_deo_dan_cong_hoa_tuyen",
+          "title": "3. Huyền thoại xe đạp đèo: 1 chiếc xe chở hơn 300kg hàng lên dốc 45 độ",
+          "archetype": "Visual Showcase",
+          "style": "patriotic"
+        },
+        {
+          "id": "to_vinh_dien_chen_phao",
+          "title": "4. Anh hùng Tô Vĩnh Diện: Lấy thân mình chèn pháo trên dốc núi chênh vông",
+          "archetype": "Contrast",
+          "style": "patriotic"
+        },
+        {
+          "id": "be_van_dan_lam_gia_sung",
+          "title": "5. Anh hùng Bế Văn Đàn: Lấy thân làm giá súng cho đồng đội nhả đạn",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "den_troi_chi_duong_phao_binh",
+          "title": "6. Sáng tạo kỳ diệu: Đèn trời bằng giấy chỉ tọa độ cho pháo binh Việt Nam",
+          "archetype": "Contrast",
+          "style": "patriotic"
+        },
+        {
+          "id": "keo_phao_bang_tay_duoi_mua",
+          "title": "7. Kỳ tích kéo pháo bằng tay: Vượt hàng ngàn mét dốc cao trong đạn bom",
+          "archetype": "Visual Showcase",
+          "style": "patriotic"
+        },
+        {
+          "id": "quan_y_ham_hao_long_dat",
+          "title": "8. Đội quân y tế & Bệnh viện ngầm dưới lòng đất Điện Biên Phủ",
+          "archetype": "Spotlight",
+          "style": "classic"
+        },
+        {
+          "id": "de_castries_dau_hang",
+          "title": "9. Tướng De Castries bị bắt sống & Ngọn cờ Quyết chiến Quyết thắng tung bay",
+          "archetype": "Timeline",
+          "style": "patriotic"
+        },
+        {
+          "id": "la_thu_hau_phuong_gui_dien_bien",
+          "title": "10. Những lá thư hậu phương gửi chiến sĩ Điện Biên giữa mùa mưa bùn lầy",
+          "archetype": "Spotlight",
+          "style": "classic"
+        }
+      ]
+    },
+    {
+      "id": "thanh_co_quang_tri_1972",
+      "name": "81 Ngày Đêm Thành Cổ Quảng Trị 1972",
+      "period": "Kháng chiến chống Mỹ",
+      "subTopics": [
+        {
+          "id": "sinh_vien_bach_khoa_gac_but_nghien",
+          "title": "Thế hệ gạt bút nghiên: Sinh viên Bách Khoa ra trận",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "buc_thu_le_van_huynh",
+          "title": "Lá thư dự cảm thiêng liêng của Liệt sĩ Lê Văn Huỳnh",
+          "archetype": "Spotlight",
+          "style": "classic"
+        },
+        {
+          "id": "dong_song_thach_han_nghia_trang",
+          "title": "Sông Thạch Hãn: Nghĩa trang không bia đá lớn nhất",
+          "archetype": "Visual Showcase",
+          "style": "classic"
+        },
+        {
+          "id": "328000_tan_bom_quang_tri",
+          "title": "Mảnh đất 3km² gánh chịu 328.000 tấn bom đạn",
+          "archetype": "Contrast",
+          "style": "patriotic"
+        },
+        {
+          "id": "nhat_ky_kham_pha_duoi_long_dat",
+          "title": "Những kỷ vật & Nhật ký đào thấy dưới hầm ngầm Thành cổ",
+          "archetype": "Spotlight",
+          "style": "classic"
+        }
+      ]
+    },
+    {
+      "id": "chien_dich_ho_chi_minh_1975",
+      "name": "Chiến dịch Hồ Chí Minh & Mùa Xuân 1975",
+      "period": "Kháng chiến chống Mỹ",
+      "subTopics": [
+        {
+          "id": "chiec_xe_tang_390_tong_cong_dinh_doc_lap",
+          "title": "Huyền thoại Xe tăng 390 húc văng cổng Dinh Độc Lập",
+          "archetype": "Timeline",
+          "style": "patriotic"
+        },
+        {
+          "id": "menh_lenh_than_toc_vo_nguyen_giap",
+          "title": "Mệnh lệnh 'Thần tốc, thần tốc hơn nữa' của Đại tướng",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "la_co_chien_thang_30_4",
+          "title": "Khoảnh khắc lá cờ chiến thắng tung bay trưa 30/4/1975",
+          "archetype": "Visual Showcase",
+          "style": "patriotic"
+        },
+        {
+          "id": "chien_dich_tay_nguyen_xuan_loc",
+          "title": "Cú đấm thép Xuân Lộc & Bước ngoặt Chiến dịch Tây Nguyên",
+          "archetype": "Timeline",
+          "style": "patriotic"
+        },
+        {
+          "id": "phi_doi_quyet_thang_nha_trang",
+          "title": "Phi đội Quyết thắng bất ngờ dội bom sân bay Tân Sơn Nhất",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        }
+      ]
+    },
+    {
+      "id": "dien_bien_phu_tren_khong_1972",
+      "name": "Hà Nội - Điện Biên Phủ Trên Không 12 Ngày Đêm (1972)",
+      "period": "Kháng chiến chống Mỹ",
+      "subTopics": [
+        {
+          "id": "b52_roi_tren_pho_kham_thien",
+          "title": "Rồng lửa Hà Nội & Tên lửa SAM-2 hạ gục 'Pháo đài bay' B-52",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "anh_hung_pham_tuan_tiem_kich_mig21",
+          "title": "Anh hùng Phạm Tuân & Chuyến bay đêm bắn rơi B-52 trên trời",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "khâm_thien_phố_phuc_sinh",
+          "title": "Ký ức đau thương & Khí phách Phố Khâm Thiên 1972",
+          "archetype": "Visual Showcase",
+          "style": "classic"
+        },
+        {
+          "id": "nixon_buoc_phai_ky_hiep_dinh_paris",
+          "title": "Thất bại của Mỹ & Hiệp định Paris 1973 chính thức được ký",
+          "archetype": "Timeline",
+          "style": "patriotic"
+        }
+      ]
+    },
+    {
+      "id": "duong_ho_chi_minh_tren_bien",
+      "name": "Huyền thoại Đường Hồ Chí Minh Trên Biển (Đoàn 125)",
+      "period": "Kháng chiến chống Mỹ",
+      "subTopics": [
+        {
+          "id": "nhung_con_tau_khong_so",
+          "title": "Những con tàu xóa số hiệu & Lời thề tự hủy tàu",
+          "archetype": "Visual Showcase",
+          "style": "classic"
+        },
+        {
+          "id": "huyen_thoai_anh_hung_nguyen_phan_vinh",
+          "title": "Anh hùng Nguyễn Phan Vinh & Con tàu C235 chìm vào lòng biển",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "ben_vung_ro_cà_mau",
+          "title": "Bến Vũng Rô & Những bến cảng mật tiếp nhận hàng ngàn tấn vũ khí",
+          "archetype": "Timeline",
+          "style": "patriotic"
+        },
+        {
+          "id": "nghia_trang_dai_duong",
+          "title": "Nghĩa trang đại dương & Những thủy thủ không mộ chí",
+          "archetype": "Spotlight",
+          "style": "classic"
+        }
+      ]
+    },
+    {
+      "id": "duong_truong_son_huyen_thoai",
+      "name": "Đường Trường Sơn – Con Đường Huyền Thoại (Đoàn 559)",
+      "period": "Kháng chiến chống Mỹ",
+      "subTopics": [
+        {
+          "id": "nga_ba_dong_loc_10_co_gai",
+          "title": "Huyền thoại 10 nữ thanh niên xung phong Ngã ba Đồng Lộc",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "truong_bon_13_anh_hung",
+          "title": "13 chiến sĩ TNXP Truông Bồn hy sinh trước giờ ngừng bắn",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "hang_tam_co_quang_binh",
+          "title": "Hang Tám Cô: 8 trái tim thanh xuân hóa thành đá núi",
+          "archetype": "Spotlight",
+          "style": "classic"
+        },
+        {
+          "id": "xe_khong_kinh_truong_son",
+          "title": "Tiểu đội xe không kính & Bản hùng ca lái xe qua bom đạn",
+          "archetype": "Visual Showcase",
+          "style": "patriotic"
+        }
+      ]
+    },
+    {
+      "id": "viet_bac_1947_bien_gioi_1950",
+      "name": "Chiến dịch Việt Bắc 1947 & Chiến dịch Biên Giới 1950",
+      "period": "Kháng chiến chống Pháp",
+      "subTopics": [
+        {
+          "id": "bac_ho_quan_sat_tran_dong_khe",
+          "title": "Bức ảnh Bác Hồ quan sát mặt trận Đông Khê 1950",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "anh_hung_la_van_cau",
+          "title": "Anh hùng La Văn Cầu nhờ đồng đội chặt cánh tay để tiếp tục ôm bộc phá",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "chien_thang_song_lo_1947",
+          "title": "Chiến thắng Sông Lô 1947: Đốt cháy tàu chiến Pháp trên sông",
+          "archetype": "Timeline",
+          "style": "patriotic"
+        },
+        {
+          "id": "danh_tan_ke_hoach_lea",
+          "title": "Đập tan Kế hoạch Bọc đầm Việt Bắc của quân Pháp",
+          "archetype": "Contrast",
+          "style": "patriotic"
+        }
+      ]
+    },
+    {
+      "id": "nguyen_mong_tran_hung_dao",
+      "name": "3 Lần Đại Phá Quân Nguyên Mông (Triều Trần)",
+      "period": "Thời Đại Việt (Nhà Trần)",
+      "subTopics": [
+        {
+          "id": "bai_coc_bach_dang_1288",
+          "title": "Bí mật trận thủy chiến bãi cọc gỗ sông Bạch Đằng 1288",
+          "archetype": "Contrast",
+          "style": "classic"
+        },
+        {
+          "id": "hich_tuong_si_loi_the_sat_that",
+          "title": "Hịch Tướng Sĩ & Lời thề 'Sát Thát' xăm trên cánh tay",
+          "archetype": "Spotlight",
+          "style": "classic"
+        },
+        {
+          "id": "tran_binh_trong_tha_lam_quai_nam_ha",
+          "title": "Trần Bình Trọng: 'Thà làmผี nước Nam chứ không làm vương đất Bắc'",
+          "archetype": "Spotlight",
+          "style": "classic"
+        },
+        {
+          "id": "tran_quoc_toan_bop_nhat_qua_cam",
+          "title": "Trần Quốc Toản bóp nát quả cam tại Hội nghị Bình Than",
+          "archetype": "Spotlight",
+          "style": "classic"
+        },
+        {
+          "id": "yet_kieu_da_tuong_luy_thuy_chien",
+          "title": "Yết Kiêu đục thủng thuyền địch & Đã Tượng huấn luyện voi chiến",
+          "archetype": "Visual Showcase",
+          "style": "classic"
+        }
+      ]
+    },
+    {
+      "id": "quang_trung_nguyen_hue_1789",
+      "name": "Đại Phá 29 Vạn Quân Thanh - Hoàng Đế Quang Trung (1789)",
+      "period": "Thời Tây Sơn",
+      "subTopics": [
+        {
+          "id": "hanh_quan_than_toc_tet_ky_dau",
+          "title": "Hành quân thần tốc ăn Tết sớm & Đẩy lùi 29 vạn quân Thanh",
+          "archetype": "Timeline",
+          "style": "patriotic"
+        },
+        {
+          "id": "tran_ngoc_hoi_dong_da",
+          "title": "Trận Ngọc Hồi - Đống Đa & Tướng Sầm Nghi Đống thắt cổ",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "ao_bao_ban_than_quang_trung",
+          "title": "Chiếc áo bào ám khói súng của Quang Trung gửi tặng Công chúa Ngọc Hồi",
+          "archetype": "Visual Showcase",
+          "style": "classic"
+        },
+        {
+          "id": "hich_danh_thanh_quang_trung",
+          "title": "Hịch đánh Thanh: 'Đánh cho dải tóc dài, đánh cho răng đen...'",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        }
+      ]
+    },
+    {
+      "id": "lam_son_nguyen_trai_le_loi",
+      "name": "Khởi Nghĩa Lam Sơn & Bình Định Vương Lê Lợi (1418 - 1427)",
+      "period": "Thời Hậu Lê",
+      "subTopics": [
+        {
+          "id": "le_lai_lieu_co_cuu_chua",
+          "title": "Anh hùng Lê Lai liều mình mặc áo rồng cứu Lê Lợi",
+          "archetype": "Spotlight",
+          "style": "classic"
+        },
+        {
+          "id": "binh_ngo_dai_cao_nguyen_trai",
+          "title": "Bình Ngô Đại Cáo: Bản Tuyên ngôn Độc lập thứ hai của dân tộc",
+          "archetype": "Spotlight",
+          "style": "classic"
+        },
+        {
+          "id": "tran_chi_ling_xung_dong_lieu_thang",
+          "title": "Trận Chi Lăng - Xương Giang & Tướng Liễu Thăng bị chém đầu",
+          "archetype": "Timeline",
+          "style": "classic"
+        },
+        {
+          "id": "ho_hoan_kiem_su_tich_tra_guom",
+          "title": "Sự tích Rùa Thần đòi gươm báu tại Hồ Hoàn Kiếm",
+          "archetype": "Visual Showcase",
+          "style": "classic"
+        }
+      ]
+    },
+    {
+      "id": "bach_dang_938_ngo_quyen",
+      "name": "Bạch Đằng 938 – Ngô Quyền Chấm Dứt 1.000 Năm Bắc Thuộc",
+      "period": "Thời Ngô Quyền",
+      "subTopics": [
+        {
+          "id": "sang_tao_bai_coc_ngo_quyen",
+          "title": "Sáng tạo vĩ đại: Bãi cọc gỗ cắm xuống lòng sông Bạch Đằng",
+          "archetype": "Contrast",
+          "style": "classic"
+        },
+        {
+          "id": "du_dich_theo_thuy_trieu_danh_hoang_thao",
+          "title": "Chiến thuật nhử địch theo thủy triều & Bắt sống Lưu Hoằng Tháo",
+          "archetype": "Timeline",
+          "style": "classic"
+        },
+        {
+          "id": "vuong_quoc_doc_lap_ngo_quyen",
+          "title": "Cột mốc lịch sử mở ra kỷ nguyên độc lập trường tồn",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        }
+      ]
+    },
+    {
+      "id": "khoid_nghia_hai_ba_trung_ba_trieu",
+      "name": "Khởi Nghĩa Hai Bà Trưng & Bà Triệu",
+      "period": "Thời Bắc Thuộc",
+      "subTopics": [
+        {
+          "id": "hai_ba_trung_phat_co_khoi_nghia",
+          "title": "Hai Bà Trưng phất cờ khởi nghĩa tại Hát Môn năm 40",
+          "archetype": "Timeline",
+          "style": "classic"
+        },
+        {
+          "id": "cau_noi_huyen_thoai_ba_trieu",
+          "title": "Bà Triệu: 'Tôi muốn cưỡi cơn gió mạnh, đạp luồng sóng dữ...'",
+          "archetype": "Spotlight",
+          "style": "classic"
+        },
+        {
+          "id": "nhung_nữ_tướng_khai_quoc",
+          "title": "Đội quân nữ tướng độc nhất vô nhị trong lịch sử thế giới",
+          "archetype": "Visual Showcase",
+          "style": "classic"
+        }
+      ]
+    },
+    {
+      "id": "gac_ma_1988_bien_dao",
+      "name": "Hải Chiến Gạc Ma 1988 & Bảo Vệ Biển Đảo Tổ Quốc",
+      "period": "Thời Hiện Đại",
+      "subTopics": [
+        {
+          "id": "vong_tron_bat_tu_gac_ma",
+          "title": "64 chiến sĩ Hải quân đứng nắm tay thành 'Vòng tròn bất tử'",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "loi_the_tran_van_phuong",
+          "title": "Lời thề bất tử của Thiếu úy Trần Văn Phương: 'Thà hy sinh chứ không mất đảo!'",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "con_tau_hq604_hq605",
+          "title": "Huyền thoại Tàu HQ-604 và HQ-605 chìm vào lòng biển Trường Sa",
+          "archetype": "Visual Showcase",
+          "style": "patriotic"
+        },
+        {
+          "id": "cot_moc_chu_quyen_truong_sa",
+          "title": "Hành trình xây dựng và bảo vệ từng cột mốc chủ quyền Trường Sa",
+          "archetype": "Timeline",
+          "style": "modern"
+        }
+      ]
+    },
+    {
+      "id": "bien_gioi_phia_bac_1979_vi_xuyen",
+      "name": "Chiến Tranh Bảo Vệ Biên Giới Phía Bắc 1979 (Mặt Trận Vị Xuyên)",
+      "period": "Thời Hiện Đại",
+      "subTopics": [
+        {
+          "id": "loi_the_khac_vao_da_vi_xuyen",
+          "title": "Lời thề khắc vào đá: 'Sống bám đá đánh địch, chết hóa đá tri ân'",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "cao_point_468_vi_xuyen",
+          "title": "Trận chiến cao điểm 468 & Lò vôi thế kỷ Vị Xuyên",
+          "archetype": "Timeline",
+          "style": "patriotic"
+        },
+        {
+          "id": "cuoc_chien_qua_cam_bien_gioi_1979",
+          "title": "Khí phách kiên cường của quân dân 6 tỉnh biên giới phía Bắc",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "nghia_trang_liiet_si_vi_xuyen",
+          "title": "Nghĩa trang Liệt sĩ Quốc gia Vị Xuyên – Nơi ngàn hoa trắng nở",
+          "archetype": "Visual Showcase",
+          "style": "classic"
+        }
+      ]
+    },
+    {
+      "id": "nhung_anh_hung_tham_lang",
+      "name": "Tượng Đài Tri Ân: Những Anh Hùng & Liệt Sĩ Thầm Lặng",
+      "period": "Lịch Sử Việt Nam",
+      "subTopics": [
+        {
+          "id": "nguyen_van_thuong_6_lan_cua_chan",
+          "title": "Anh hùng Tình báo Nguyễn Văn Thương: 6 lần bị cưa chân nhất quyết không khai",
+          "categoryTag": "anh_hung_liet_si",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "me_nguyen_thi_thu_9_con_hy_sinh",
+          "title": "Mẹ VN Anh hùng Nguyễn Thị Thứ: Nỗi đau mất 9 người con trai vì Tổ quốc",
+          "categoryTag": "anh_hung_liet_si",
+          "archetype": "Spotlight",
+          "style": "classic"
+        },
+        {
+          "id": "vu_a_dinh_13_tuoi",
+          "title": "Anh hùng thiếu niên Vừ A Dính (13 tuổi): Bị tra tấn dã man vẫn giữ tròn trung hiếu",
+          "categoryTag": "anh_hung_liet_si",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "me_suot_cheo_do_bao_nhat_le",
+          "title": "Huyền thoại Mẹ Suốt: Người mẹ 60 tuổi chèo đò đưa bộ đội qua sông dưới mưa bom",
+          "categoryTag": "anh_hung_liet_si",
+          "archetype": "Visual Showcase",
+          "style": "classic"
+        },
+        {
+          "id": "nguyen_van_troi_9_phut_bat_tu",
+          "title": "Anh hùng Nguyễn Văn Trỗi: 9 phút bất tử trước họng súng kẻ thù tại pháp trường",
+          "categoryTag": "anh_hung_liet_si",
+          "archetype": "Spotlight",
+          "style": "patriotic"
+        },
+        {
+          "id": "cong_binh_pha_bom_truong_son",
+          "title": "Những người lính công binh phá bom từ nổ: Đối mặt cái chết để thông đường",
+          "categoryTag": "ky_tich_doc_ban",
+          "archetype": "Contrast",
+          "style": "patriotic"
+        }
+      ]
+    }
+  ]
+}

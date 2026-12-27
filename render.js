@@ -1,18 +1,31 @@
 const { execSync } = require("child_process");
 const path = require("path");
 const fs = require("fs");
+const os = require("os");
 
 console.log("=========================================");
 console.log("🎥 REMOTION DAILY VIDEO RENDERER");
 console.log("=========================================");
 
-// 1. Kiểm tra các file âm thanh trong thư mục public
-const publicDir = path.join(__dirname, "public");
-const hasVoice = fs.existsSync(path.join(publicDir, "voiceover.mp3"));
-const hasMusic = fs.existsSync(path.join(publicDir, "music.mp3"));
+// 1. Tự động kiểm tra và copy logo.jpg từ thư mục gốc vào public/logo.jpg
+const rootLogoPath = path.join(__dirname, "logo.jpg");
+const publicLogoPath = path.join(__dirname, "public", "logo.jpg");
+if (fs.existsSync(rootLogoPath)) {
+  fs.copyFileSync(rootLogoPath, publicLogoPath);
+  console.log("🖼️ Logo kênh (logo.jpg):       ✅ Đã tự động đồng bộ từ thư mục gốc vào public/logo.jpg");
+} else if (fs.existsSync(publicLogoPath)) {
+  console.log("🖼️ Logo kênh (logo.jpg):       ✅ Đã tìm thấy trong thư mục public");
+} else {
+  console.log("🖼️ Logo kênh (logo.jpg):       ❌ Chưa tìm thấy (Sẽ tự động dùng avatar mặc định)");
+}
 
-console.log(`🎙️ Giọng đọc (voiceover.mp3): ${hasVoice ? "✅ Đã tìm thấy" : "❌ Chưa có (Sẽ tắt tiếng)"}`);
-console.log(`🎵 Nhạc nền (music.mp3):      ${hasMusic ? "✅ Đã tìm thấy" : "❌ Chưa có (Sẽ tắt tiếng)"}`);
+const publicDir = path.join(__dirname, "public");
+const musicDir = path.join(publicDir, "music");
+if (!fs.existsSync(musicDir)) {
+  fs.mkdirSync(musicDir, { recursive: true });
+}
+
+const hasVoice = fs.existsSync(path.join(publicDir, "voiceover.mp3"));
 
 // 2. Đọc file JSON và cập nhật trạng thái âm thanh & phong cách video (style)
 const jsonPath = path.join(__dirname, "src", "data", "video-data.json");
@@ -28,52 +41,49 @@ if (fs.existsSync(jsonPath)) {
     modified = true;
   }
 
-  if (hasMusic && data.musicUrl !== "music.mp3") {
-    data.musicUrl = "music.mp3";
-    modified = true;
-  } else if (!hasMusic && data.musicUrl !== "") {
-    data.musicUrl = "";
-    modified = true;
-  }
-
-  // Tự động xoay vòng định dạng video (style: modern, classic, cyberpunk)
+  // Determine target style first
   const forcedStyle = process.argv[2];
-  const styles = ["modern", "classic", "cyberpunk"];
-  let targetStyle = "classic"; // mặc định mặc định là classic
+  const styles = ["modern", "classic", "cyberpunk", "patriotic", "navy"];
+  let targetStyle = "navy";
 
-  // 1. Kiểm tra tham số dòng lệnh trước (độ ưu tiên cao nhất)
   if (forcedStyle && styles.includes(forcedStyle.toLowerCase())) {
     targetStyle = forcedStyle.toLowerCase();
     console.log(`🎯 Ép buộc định dạng video qua CLI: "${targetStyle.toUpperCase()}"`);
-  } 
-  // 2. Tiếp theo kiểm tra style trong file JSON (nếu không phải là "auto" hoặc rỗng)
-  else if (data.style && data.style !== "auto" && data.style !== "") {
+  } else if (data.style && data.style !== "auto" && data.style !== "") {
     const jsonStyle = data.style.toLowerCase();
-    if (jsonStyle === "history") {
-      targetStyle = "classic";
-      console.log(`📜 Phát hiện style "history" trong JSON. Mặc định chuyển về: "CLASSIC"`);
-    } else if (styles.includes(jsonStyle)) {
+    if (styles.includes(jsonStyle)) {
       targetStyle = jsonStyle;
       console.log(`⚙️ Sử dụng định dạng được chỉ định trong JSON: "${targetStyle.toUpperCase()}"`);
-    } else {
-      targetStyle = "classic";
-      console.log(`⚠️ Giao diện "${data.style}" không hợp lệ. Mặc định về: "CLASSIC"`);
     }
-  } 
-  // 3. Cuối cùng, nếu JSON để rỗng hoặc là "auto", ta tự động xoay vòng theo ngày
-  else {
-    const now = new Date();
-    const start = new Date(now.getFullYear(), 0, 0);
-    const diff = now - start;
-    const oneDay = 1000 * 60 * 60 * 24;
-    const dayOfYear = Math.floor(diff / oneDay);
-    targetStyle = styles[dayOfYear % styles.length];
-    console.log(`🎨 Xoay vòng định dạng tự động theo lịch ngày hôm nay: "${targetStyle.toUpperCase()}"`);
   }
 
   if (data.style !== targetStyle) {
     data.style = targetStyle;
     modified = true;
+  }
+
+  // Smart Theme-based Audio Selector
+  const themeMusicFile = `music/music_${targetStyle}.mp3`;
+  const themeMusicPath = path.join(publicDir, themeMusicFile);
+  const fallbackBgPath = path.join(publicDir, "bg_music.mp3");
+  const fallbackMusicPath = path.join(publicDir, "music.mp3");
+
+  if (fs.existsSync(themeMusicPath)) {
+    data.musicUrl = themeMusicFile;
+    modified = true;
+    console.log(`🎵 Nhạc nền chủ đề (${targetStyle.toUpperCase()}): ✅ Đã chọn 'public/${themeMusicFile}'`);
+  } else if (fs.existsSync(fallbackBgPath)) {
+    data.musicUrl = "bg_music.mp3";
+    modified = true;
+    console.log(`🎵 Nhạc nền chung (bg_music.mp3): ✅ Đã chọn 'public/bg_music.mp3'`);
+  } else if (fs.existsSync(fallbackMusicPath)) {
+    data.musicUrl = "music.mp3";
+    modified = true;
+    console.log(`🎵 Nhạc nền chung (music.mp3):    ✅ Đã chọn 'public/music.mp3'`);
+  } else {
+    data.musicUrl = "";
+    modified = true;
+    console.log(`🎵 Nhạc nền:                       ❌ Chưa có (Sẽ tắt tiếng nhạc)`);
   }
 
   if (modified) {
@@ -82,20 +92,50 @@ if (fs.existsSync(jsonPath)) {
   }
 }
 
-// 3. Tiến hành Render video
-const dateStr = new Date().toISOString().slice(0, 10);
-const outputDir = path.join(__dirname, "out");
+// Hàm chuyển tiếng Việt có dấu thành không dấu & slugify để đặt tên file
+function slugify(text) {
+  if (!text) return "";
+  return text
+    .toString()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+}
 
+let titleSlug = "";
+if (fs.existsSync(jsonPath)) {
+  try {
+    const data = JSON.parse(fs.readFileSync(jsonPath, "utf-8"));
+    const titleScene = data.scenes && data.scenes.find((s) => s.data && s.data.title);
+    if (titleScene && titleScene.data.title) {
+      titleSlug = slugify(titleScene.data.title);
+    }
+  } catch (e) {
+    // Ignored
+  }
+}
+
+const outputDir = path.join(__dirname, "out");
 if (!fs.existsSync(outputDir)) {
   fs.mkdirSync(outputDir);
 }
 
-const outputFile = `out/video-${dateStr}.mp4`;
+const dateStr = new Date().toISOString().slice(0, 10);
+const suffix = titleSlug ? `-${titleSlug}` : "";
+const outputFilename = `video-${dateStr}${suffix}.mp4`;
+const outputFile = `out/${outputFilename}`;
 console.log(`🚀 Bắt đầu render video: ${outputFile}...`);
 
 try {
-  // Chạy lệnh render chính thức của Remotion
-  execSync(`npx remotion render src/index.ts IntroVideo ${outputFile}`, {
+  const threads = Math.min(os.cpus().length, 6);
+  console.log(`⚡ Chạy render đa luồng với concurrency = ${threads}, timeout = 120s`);
+  // Chạy lệnh render chính thức của Remotion với timeout 120s & concurrency ổn định
+  execSync(`npx remotion render src/index.ts IntroVideo ${outputFile} --concurrency=${threads} --timeout=120000`, {
     stdio: "inherit",
   });
   console.log(`\n🎉 THÀNH CÔNG! Video đã được xuất tại: ${outputFile}`);

@@ -6,7 +6,8 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { themes } from "../styles/themes";
+import { themes, ThemeName } from "../styles/themes";
+import { AnimatedText } from "../components/AnimatedText";
 
 interface Props {
   durationInFrames?: number;
@@ -18,10 +19,10 @@ interface Props {
     newTitle: string;
     newDesc: string;
   };
-  theme?: "modern" | "classic" | "cyberpunk";
+  theme?: ThemeName;
 }
 
-export const Scene2WhyCode: React.FC<Props> = ({ 
+export const SceneComparison: React.FC<Props> = ({ 
   data, 
   durationInFrames = 450,
   theme = "modern"
@@ -70,14 +71,21 @@ export const Scene2WhyCode: React.FC<Props> = ({
   const newCardX = interpolate(newCardProgress, [0, 1], [80, 0]);
   const newCardOpacity = interpolate(newCardProgress, [0, 1], [0, 1]);
 
-  // Scene exit fade out
-  const exitOpacity = interpolate(frame, [durationInFrames - 30, durationInFrames], [1, 0], {
+  // Smooth Cross-Fade transitions
+  const entryOpacity = interpolate(frame, [0, 15], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
+  const exitOpacity = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  const combinedOpacity = entryOpacity * exitOpacity;
+
   return (
-    <AbsoluteFill style={{ opacity: exitOpacity }}>
+    <AbsoluteFill style={{ opacity: combinedOpacity }}>
       <AbsoluteFill
         style={{
           justifyContent: "flex-start",
@@ -96,9 +104,7 @@ export const Scene2WhyCode: React.FC<Props> = ({
             marginBottom: 20,
           }}
         >
-          {t.align !== "center" && (
-            <div style={{ width: 30, height: 3, background: t.labelBarColor }} />
-          )}
+          <div style={{ width: 30, height: 3, background: t.labelBarColor }} />
           <span
             style={{
               color: t.labelColor,
@@ -110,32 +116,26 @@ export const Scene2WhyCode: React.FC<Props> = ({
           >
             {labelText}
           </span>
+          {t.align === "center" && (
+            <div style={{ width: 30, height: 3, background: t.labelBarColor }} />
+          )}
         </div>
 
         {/* Title */}
-        <div
-          style={{
-            fontSize: 72,
-            fontWeight: 800,
-            lineHeight: 1.1,
-            color: t.titleColor,
-            opacity: titleOpacity,
-            transform: `translateY(${titleY}px)`,
-            marginBottom: 40,
-            fontFamily: t.fontFamily,
-            textAlign: t.align,
-          }}
-        >
-          {/* Highlight word if present */}
-          {titleText.includes("CODE") ? (
-            <>
-              {titleText.split("CODE")[0]}
-              <span style={{ color: t.highlightColor }}>CODE</span>
-              {titleText.split("CODE")[1]}
-            </>
-          ) : (
-            titleText
-          )}
+        <div style={{ marginBottom: 40 }}>
+          <AnimatedText
+            text={titleText}
+            type="word-spring"
+            startFrame={10}
+            fontFamily={t.fontFamily}
+            fontSize={72}
+            fontWeight={800}
+            color={t.titleColor}
+            textAlign={t.align}
+            lineHeight={1.1}
+            highlightText="CODE"
+            highlightColor={t.highlightColor}
+          />
         </div>
 
         {/* Comparison Cards Stack */}
@@ -156,6 +156,7 @@ export const Scene2WhyCode: React.FC<Props> = ({
               borderRadius: t.cardBorderRadius,
               padding: 24,
               backdropFilter: "blur(10px)",
+              textAlign: t.align,
             }}
           >
             <div
@@ -192,6 +193,7 @@ export const Scene2WhyCode: React.FC<Props> = ({
               padding: 24,
               backdropFilter: "blur(10px)",
               boxShadow: "0 10px 30px rgba(0, 0, 254, 0.03)",
+              textAlign: t.align,
             }}
           >
             <div

@@ -1,0 +1,14 @@
+# AI Coding Instructions
+
+You MUST read and strictly adhere to the rules defined in `.agents/AGENTS.md` before writing scripts, editing layouts, modifying video configurations, or rendering videos in this project.
+
+This workspace contains custom strict formatting rules for:
+- Video structure & Story archetypes
+- Absolute Header alignment (top: 240px, gap: 36px, zIndex: 10)
+- Karaoke Subtitles alignment (bottom: 230px)
+- Aligned Content layout (paddingTop: 460px)
+- Context-aware icons (strictly dynamic from JSON)
+- Smooth Multi-Transitions (Zoom & Fade, Slide & Fade)
+- Micro-animations (Wiggle bell, pulse CTA button)
+
+DO NOT deviate from the guidelines in `.agents/AGENTS.md`.
