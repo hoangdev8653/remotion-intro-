@@ -13,6 +13,7 @@ export const videoCapabilities = {
   ],
   transitions: ["cut", "crossfade", "slide-left", "slide-right", "wipe", "zoom", "iris", "flip-3d"],
   motion: ["none", "fade", "rise", "slide", "stagger", "ken-burns"],
+  layers: { maxPerScene: 16, coordinateSpace: "normalized 0-1", types: ["image", "text", "shape", "line", "overlay"], motion: ["none", "fade", "rise", "slide"], maxMotionDurationMs: 5000 },
   audio: [{ id: "uploaded-sfx", use: "A user-uploaded audio file whose filename starts with sfx-. Use sparingly at a meaningful scene opening." }],
   colorGrades: [],
 } as const;

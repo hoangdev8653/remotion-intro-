@@ -309,7 +309,7 @@ const server = createServer(async (req, res) => {
       sendJson(res, 201, project);
       return;
     }
-    const projectRoute = /^\/api\/projects\/([a-zA-Z0-9_-]{1,80})(?:\/(assets|revisions|captions|plan|ai-plan|renders|quality)(?:\/([a-zA-Z0-9_-]{1,80})(?:\/(content|cancel|log))?)?)?$/.exec(url.pathname);
+    const projectRoute = /^\/api\/projects\/([a-zA-Z0-9_-]{1,80})(?:\/(assets|revisions|captions|plan|ai-plan|renders|quality)(?:\/([a-zA-Z0-9_-]{1,80})(?:\/(content|cancel|log|contact-sheet))?)?)?$/.exec(url.pathname);
     if (!projectRoute) throw new HttpError(404, "Route not found");
     const project = await readProject(projectRoute[1]);
     const section = projectRoute[2];
@@ -465,6 +465,46 @@ const server = createServer(async (req, res) => {
         res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
         res.end(logText);
         return;
+      }
+      if (itemId && projectRoute[4] === "contact-sheet") {
+        const job = getRenderJob(project.id, itemId);
+        if (!job || job.status !== "completed" || !job.output) throw new HttpError(404, "Completed render not found");
+        const sheetPath = path.join(projectDir(project.id), "renders", `${itemId}-contact-sheet.png`);
+        if (req.method === "POST") {
+          if (!await stat(sheetPath).then(() => true).catch(() => false)) {
+            const revisionFile = path.posix.join("revisions", `${String(job.revision).padStart(6, "0")}.json`);
+            const plan = validateVideoPlan(JSON.parse(await readFile(jsonPath(project.id, revisionFile), "utf8")));
+            if (!plan.success) throw new HttpError(500, "Stored render plan is invalid");
+            const timeline = compileTimeline(plan.data);
+            const maxSamples = 24;
+            const sceneIndexes = plan.data.scenes.length <= maxSamples
+              ? plan.data.scenes.map((_, index) => index)
+              : Array.from({ length: maxSamples }, (_, index) => Math.round(index * (plan.data.scenes.length - 1) / (maxSamples - 1)));
+            const frames = sceneIndexes.map((index) => Math.floor((timeline.scenes[index].startFrame + timeline.scenes[index].endFrame - 1) / 2));
+            const columns = Math.min(4, frames.length);
+            const rows = Math.ceil(frames.length / columns);
+            const selection = frames.map((frame) => `eq(n\\,${frame})`).join("+");
+            const filter = `select=${selection},scale=240:426,tile=${columns}x${rows}:padding=10:margin=10:color=0x0b1320`;
+            await mkdir(path.dirname(sheetPath), { recursive: true });
+            try {
+              await runFile(process.env.FFMPEG_PATH || "ffmpeg", ["-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-i", job.output, "-vf", filter, "-frames:v", "1", "-update", "1", sheetPath], { timeout: 90_000, maxBuffer: 4 * 1024 * 1024 });
+            } catch (error) {
+              await unlink(sheetPath).catch(() => undefined);
+              throw new HttpError(500, `Could not create contact sheet: ${error instanceof Error ? error.message : String(error)}`);
+            }
+            const info = await stat(sheetPath);
+            if (info.size < 1000) { await unlink(sheetPath).catch(() => undefined); throw new HttpError(500, "Contact sheet output was empty"); }
+          }
+          sendJson(res, 200, { url: `/api/projects/${project.id}/renders/${itemId}/contact-sheet`, samples: Math.min(24, JSON.parse(await readFile(jsonPath(project.id, path.posix.join("revisions", `${String(job.revision).padStart(6, "0")}.json`)), "utf8")).scenes.length) });
+          return;
+        }
+        if (req.method === "GET") {
+          const info = await stat(sheetPath).catch(() => undefined);
+          if (!info) throw new HttpError(404, "Contact sheet has not been generated");
+          res.writeHead(200, { "content-type": "image/png", "content-length": info.size, "cache-control": "no-store", "content-disposition": `inline; filename=\"contact-sheet-${itemId}.png\"` });
+          createReadStream(sheetPath).pipe(res);
+          return;
+        }
       }
       if (req.method === "DELETE" && itemId && !projectRoute[4]) {
         const outcome = await deleteRenderJob(project.id, itemId);

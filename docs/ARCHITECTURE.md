@@ -16,13 +16,15 @@ localhost API ──> project JSON + immutable revision JSON + project media fil
 legacy V1 JSON ──> dry-run adapter ──> report (no source mutation)
 ```
 
-Persisted times are integer milliseconds. Compiler output uses global integer frame boundaries and half-open intervals. For transition overlap, a scene starts at previous end minus its incoming overlap. Transition duration is bounded by 500ms and 25% of each adjacent scene; the compiler rejects triple-active intervals and negative/zero scene spans. Frame conversion happens at global boundaries to avoid cumulative rounding drift.
+Persisted times are integer milliseconds. Compiler output uses global integer frame boundaries and half-open intervals. For transition overlap, a scene starts at previous end minus its incoming overlap. Transition duration is bounded by 900ms and 25% of each adjacent scene; the compiler rejects triple-active intervals and negative/zero scene spans. Frame conversion happens at global boundaries to avoid cumulative rounding drift.
 
 ## Compatibility decisions
 
 - Keep the `IntroVideo` composition ID and current props path intact.
 - Keep HDE and the current scene catalog as existing legacy source. The V2 plan is an explicit migration boundary and keeps complete legacy scene data for review.
 - V2 uses real render components. Unknown scene/layout/motion/transition values fail validation, and missing media references block rendering.
+- Plan schemaVersion 3 adds bounded, frame-deterministic scene layers while schemaVersion 2 plans remain valid. Layers use normalized canvas geometry and local integer millisecond timing; image layers resolve project asset IDs and all layer types render through the V2 Remotion composition.
+- Caption cues can be mapped to clipped scene-local visual beats. The mapping preserves cue-level timing and does not infer word alignment; AI Director receives these beat intervals when planning optional layers.
 - The first supported canvas is portrait 1080x1920 at 30fps. Other ratios remain disabled until visual testing.
 - Remotion packages are pinned to `4.0.490` in package metadata and lockfile. Zod is pinned to `4.3.6`.
 - Project persistence uses JSON files with atomic replacement and per-project serialized writes. This avoids a native SQLite dependency on the current Windows setup. A storage interface can be added before migrations become necessary.

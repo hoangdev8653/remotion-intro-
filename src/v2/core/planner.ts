@@ -89,6 +89,16 @@ function parseLayoutCounts(recent: string[]): Map<string, number> {
   return counts;
 }
 
+function parseMotionCounts(recent: string[]): Map<MotionId, number> {
+  const counts = new Map<MotionId, number>();
+  for (const fingerprint of recent) for (const token of fingerprint.split("|").slice(1)) {
+    if (!token.startsWith("motion:")) continue;
+    const motion = token.slice("motion:".length) as MotionId;
+    counts.set(motion, (counts.get(motion) || 0) + 1);
+  }
+  return counts;
+}
+
 function chooseLayout(type: SceneType, seed: string, index: number, layoutCounts: Map<string, number>, previous: string): string {
   const definition = sceneRegistry.find((item) => item.id === type);
   if (!definition) throw new Error(`Scene type ${type} is not registered`);
@@ -98,17 +108,22 @@ function chooseLayout(type: SceneType, seed: string, index: number, layoutCounts
     const recencyPenalty = 1 / (1 + historyCount * 2);
     return { layout, score: stableHash(`${seed}:${index}:${layout}`) * previousPenalty * recencyPenalty };
   }).sort((a, b) => b.score - a.score);
-  return ranked[0].layout;
+  return (ranked.find((choice) => choice.layout !== previous) || ranked[0]).layout;
 }
 
-function chooseMotion(type: SceneType, seed: string, index: number): MotionId {
+function chooseMotion(type: SceneType, seed: string, index: number, previous: MotionId, history: Map<MotionId, number>): MotionId {
   const definition = sceneRegistry.find((item) => item.id === type);
   if (!definition) return "fade";
   const candidates = definition.supportedMotions.filter((m) => m !== "none") as MotionId[];
   if (!candidates.length) return "none";
-  if (type === "hook") return candidates.includes("rise") ? "rise" : candidates[0];
-  if (type === "image-story") return candidates.includes("ken-burns") ? "ken-burns" : candidates[0];
-  return candidates[stableHash(`${seed}:motion:${index}:${type}`) % candidates.length];
+  const preferred = type === "hook" && candidates.includes("rise") ? "rise"
+    : type === "image-story" && candidates.includes("ken-burns") ? "ken-burns"
+      : candidates[stableHash(`${seed}:motion:${index}:${type}`) % candidates.length];
+  const ranked = [...candidates].sort((a, b) => {
+    const score = (motion: MotionId) => (motion === preferred ? 2 : 1) * (motion === previous ? 0.2 : 1) / (1 + (history.get(motion) || 0) * 0.65);
+    return score(b) - score(a);
+  });
+  return ranked.find((motion) => motion !== previous) || ranked[0];
 }
 
 function chooseTransition(sceneIndex: number, seed: string, prevDurationMs?: number, nextDurationMs?: number): { id: TransitionId; durationMs: number } {
@@ -176,6 +191,7 @@ export function createRulePlan(input: RulePlannerInput): RulePlannerResult {
   const seed = input.seed || `${input.projectId}:${input.projectName}`;
   const recent = (input.recentFingerprints || []).slice(-12);
   const layoutCounts = parseLayoutCounts(recent);
+  const motionCounts = parseMotionCounts(recent);
   const lockedByIndex = new Map<number, VideoScene>();
   if (input.preserveLocked && Array.isArray(input.existingScenes)) {
     input.existingScenes.forEach((scene, index) => {
@@ -194,6 +210,7 @@ export function createRulePlan(input: RulePlannerInput): RulePlannerResult {
   const durationInputs: Array<{ type: SceneType; weight: number }> = [];
   const isLockedPosition: boolean[] = [];
   let previousLayout = "";
+  let previousMotion: MotionId = "none";
 
   const pickNextImage = (salt: string) => {
     const unused = images.filter((asset) => !usedImageIds.has(asset.id));
@@ -208,6 +225,8 @@ export function createRulePlan(input: RulePlannerInput): RulePlannerResult {
     if (lockedScene) {
       lockedScene.assets.forEach((placement) => usedImageIds.add(placement.assetId));
       previousLayout = lockedScene.layoutId;
+      previousMotion = lockedScene.motion.id;
+      motionCounts.set(previousMotion, (motionCounts.get(previousMotion) || 0) + 1);
       scenes.push(lockedScene);
       durationInputs.push({ type: lockedScene.type, weight: Math.max(1, lockedScene.durationMs) });
       isLockedPosition.push(true);
@@ -248,8 +267,10 @@ export function createRulePlan(input: RulePlannerInput): RulePlannerResult {
     }
 
     const layoutId = chooseLayout(type, seed, index, layoutCounts, previousLayout);
-    const motionId = chooseMotion(type, seed, index);
+    const motionId = chooseMotion(type, seed, index, previousMotion, motionCounts);
     previousLayout = layoutId;
+    previousMotion = motionId;
+    motionCounts.set(motionId, (motionCounts.get(motionId) || 0) + 1);
     const transitionIn = chooseTransition(scenes.length, seed);
     scenes.push({
       id: `${input.projectId}-scene-${String(scenes.length + 1).padStart(3, "0")}`,
@@ -357,6 +378,6 @@ export function createRulePlan(input: RulePlannerInput): RulePlannerResult {
     targetDurationMs,
     createdAt: new Date().toISOString(),
   };
-  const fingerprint = `${themeId}|${scenes.map((scene) => `${scene.type}:${scene.layoutId}`).join("|")}`;
+  const fingerprint = `${themeId}|${scenes.map((scene) => `${scene.type}:${scene.layoutId}`).join("|")}|${scenes.map((scene) => `motion:${scene.motion.id}`).join("|")}`;
   return { plan, fingerprint, warnings };
 }

@@ -3,6 +3,7 @@ import { AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, interpolate, static
 import { AssetCatalogEntry, VideoPlan } from "../core/plan.ts";
 import { compileTimeline } from "../core/timeline";
 import { SceneGraphics, SceneIcon, iconIds, type GraphicTemplate, type IconId } from "./SceneGraphics";
+import { SceneLayers } from "./layers/SceneLayers";
 import { Bell, Check, MousePointer2 } from "lucide-react";
 
 type Palette = { background: string; surface: string; accent: string; muted: string; text: string; border: string };
@@ -69,6 +70,7 @@ type SceneRendererProps = {
   captionsEnabled: boolean;
   mediaUrl?: string;
   mediaUrls?: string[];
+  assets: AssetCatalogEntry[];
 };
 
 const SceneRenderer: React.FC<SceneRendererProps> = ({
@@ -80,6 +82,7 @@ const SceneRenderer: React.FC<SceneRendererProps> = ({
   captionsEnabled,
   mediaUrl,
   mediaUrls = [],
+  assets,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -262,6 +265,7 @@ const SceneRenderer: React.FC<SceneRendererProps> = ({
     {!isHeroImage && !image && <SceneGraphics text={`${headline} ${body}`} accent={palette.accent} durationFrames={duration} variant={Array.from(scene.id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 5} template={(["orbit", "constellation", "diagram"].includes(String(scene.data.graphicTemplate)) ? scene.data.graphicTemplate : "orbit") as GraphicTemplate} iconId={iconId} />}
     {!isHeroImage && <div style={{ position: "absolute", left: 104, right: 104, top: 72, height: 8, borderRadius: 8, background: palette.accent, opacity: 0.8 }} />}
     {content}
+    {scene.layers?.length ? <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}><SceneLayers layers={scene.layers} assets={assets} /></div> : null}
   </AbsoluteFill>;
 };
 
@@ -326,7 +330,7 @@ export const VideoStudioComposition: React.FC<{ plan: VideoPlan; assets?: AssetC
       const mediaUrl = primary ? assetById.get(primary.assetId)?.url : undefined;
       const mediaUrls = scene.assets.map((placement) => assetById.get(placement.assetId)?.url).filter((url): url is string => !!url);
       return <Sequence key={scene.id} from={compiled.startFrame} durationInFrames={compiled.durationFrames} layout="none">
-        <div style={{ position: "absolute", inset: 0, opacity, clipPath, transform: `perspective(1400px) translateX(${slideOffset}px) rotateY(${flip}deg) scale(${zoom})`, transformOrigin: "50% 50%", backfaceVisibility: "hidden" }}><SceneRenderer scene={scene} themeId={plan.themeId} durationFrames={compiled.durationFrames} hasTransitionIn={compiled.transitionInFrames > 0} hasTransitionOut={compiled.transitionOutFrames > 0} captionsEnabled={plan.captions.enabled} mediaUrl={mediaUrl} mediaUrls={mediaUrls} /></div>
+        <div style={{ position: "absolute", inset: 0, opacity, clipPath, transform: `perspective(1400px) translateX(${slideOffset}px) rotateY(${flip}deg) scale(${zoom})`, transformOrigin: "50% 50%", backfaceVisibility: "hidden" }}><SceneRenderer scene={scene} themeId={plan.themeId} durationFrames={compiled.durationFrames} hasTransitionIn={compiled.transitionInFrames > 0} hasTransitionOut={compiled.transitionOutFrames > 0} captionsEnabled={plan.captions.enabled} mediaUrl={mediaUrl} mediaUrls={mediaUrls} assets={assets} /></div>
       </Sequence>;
     })}
     {activeCaption && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 640, zIndex: 99, pointerEvents: "none", background: "linear-gradient(0deg, rgba(0,0,0,.82), rgba(0,0,0,.5) 43%, transparent)" }} />}

@@ -232,7 +232,15 @@ function updateSceneFocus() {
   if (!focus) return;
   const { scenes, fps } = timelineData();
   const index = scenes.findIndex((item) => previewFrame >= item.start && previewFrame < item.end);
-  const signature = index < 0 ? 'empty' : `${index}:${scenes[index].scene.title}:${scenes[index].scene.speakerText}:${scenes[index].scene.data.caption}:${scenes[index].scene.layoutId}:${scenes[index].scene.motion.id}:${scenes[index].start}:${scenes[index].end}`;
+  const activeScene = index < 0 ? null : scenes[index];
+  const globalMs = previewFrame * 1000 / fps;
+  const localMs = activeScene ? globalMs - activeScene.start * 1000 / fps : 0;
+  const activeBeat = activeScene && plan.captions.enabled ? plan.captions.segments.find((cue) => {
+    const start = cue.startMs + plan.captions.offsetMs;
+    return globalMs >= start && globalMs < cue.endMs + plan.captions.offsetMs;
+  }) : null;
+  const activeLayers = activeScene ? (activeScene.scene.layers || []).filter((layer) => localMs >= layer.startMs && localMs < layer.endMs) : [];
+  const signature = index < 0 ? 'empty' : `${index}:${activeScene.scene.title}:${activeScene.scene.speakerText}:${activeScene.scene.data.caption}:${activeScene.scene.layoutId}:${activeScene.scene.motion.id}:${activeScene.start}:${activeScene.end}:${activeBeat?.id || ''}:${activeLayers.map((layer) => layer.id).join(',')}`;
   if (signature === focusSignature) return;
   focusSignature = signature;
   focus.replaceChildren();
@@ -247,7 +255,8 @@ function updateSceneFocus() {
     const { scene, start, end } = scenes[index];
     const asset = scene.assets[0] ? assets.find((item) => item.id === scene.assets[0].assetId) : null;
     title.textContent = scene.title || scene.speakerText || scene.data.caption || scene.data.headline || scene.type;
-    meta.textContent = `${(start / fps).toFixed(1)}–${(end / fps).toFixed(1)}s · ${scene.layoutId} · ${scene.motion.id}${asset ? ` · ${asset.originalFilename}` : ''}`;
+    const activity = [activeBeat ? `Beat: ${activeBeat.text}` : '', activeLayers.length ? `Layer đang hiện: ${activeLayers.map((layer) => layer.type).join(', ')}` : ''].filter(Boolean).join(' · ');
+    meta.textContent = `${(start / fps).toFixed(1)}–${(end / fps).toFixed(1)}s · ${scene.layoutId} · ${scene.motion.id}${asset ? ` · ${asset.originalFilename}` : ''}${activity ? ` · ${activity}` : ''}`;
     const open = document.createElement('button'); open.className = 'button ghost'; open.textContent = 'Chỉnh scene này ↓';
     open.onclick = () => openSceneEditor(index);
     focus.append(kicker, title, meta, open);
@@ -287,6 +296,24 @@ function renderTimelineLanes(frames, fps) {
     addLane(kind === 'voice' ? 'Voice' : 'Nhạc', track ? [{ startMs: track.startMs, endMs, label: asset?.originalFilename || kind }] : [], kind);
   }
   addLane('Phụ đề', plan.captions.enabled ? plan.captions.segments.map((item) => ({ startMs: item.startMs + plan.captions.offsetMs, endMs: item.endMs + plan.captions.offsetMs, label: item.text })) : [], 'caption');
+  const beatItems = [];
+  const layerItems = [];
+  for (const [sceneIndex, timed] of timelineData().scenes.entries()) {
+    const sceneStartMs = timed.start * 1000 / fps;
+    const sceneEndMs = timed.end * 1000 / fps;
+    if (plan.captions.enabled) for (const cue of plan.captions.segments) {
+      const startMs = Math.max(sceneStartMs, cue.startMs + plan.captions.offsetMs);
+      const endMs = Math.min(sceneEndMs, cue.endMs + plan.captions.offsetMs);
+      if (endMs > startMs) beatItems.push({ startMs, endMs, label: `Scene ${sceneIndex + 1}: ${cue.text}` });
+    }
+    for (const layer of timed.scene.layers || []) layerItems.push({
+      startMs: sceneStartMs + layer.startMs,
+      endMs: sceneStartMs + layer.endMs,
+      label: `Scene ${sceneIndex + 1}: ${layer.type} · ${layer.id}`,
+    });
+  }
+  if (beatItems.length) addLane('Beat', beatItems, 'beat');
+  if (layerItems.length) addLane('Layer', layerItems, 'layer');
 }
 
 function renderShotList(scenes, fps) {
@@ -821,6 +848,26 @@ function renderScenes() {
     motion.onchange = () => { pushUndo(); scene.motion = { ...scene.motion, id: motion.value }; };
     labeled(metaRow, 'Chuyển động', motion);
 
+    const staticOverride = document.createElement('input');
+    staticOverride.type = 'checkbox';
+    staticOverride.checked = scene.data.allowStatic === true;
+    staticOverride.onchange = () => {
+      pushUndo();
+      scene.data.allowStatic = staticOverride.checked;
+      if (!staticOverride.checked) delete scene.data.staticReason;
+      renderScenes();
+    };
+    labeled(metaRow, 'Giữ tĩnh có chủ ý', staticOverride);
+    if (staticOverride.checked) {
+      const reason = document.createElement('input');
+      reason.type = 'text'; reason.maxLength = 180; reason.value = typeof scene.data.staticReason === 'string' ? scene.data.staticReason : '';
+      reason.placeholder = 'Lý do giữ khung hình tĩnh';
+      let savedReasonUndo = false;
+      reason.oninput = () => { if (!savedReasonUndo) { pushUndo(); savedReasonUndo = true; } scene.data.staticReason = reason.value; schedulePreview(); };
+      reason.onblur = () => { savedReasonUndo = false; };
+      labeled(metaRow, 'Lý do', reason);
+    }
+
     const transition = document.createElement('select');
     for (const choice of registry.transitions) {
       const opt = document.createElement('option'); opt.value = choice; opt.textContent = index === 0 ? 'cut' : choice === 'flip-3d' ? 'Xoay 3D' : choice; transition.append(opt);
@@ -1147,6 +1194,21 @@ function renderJobRow(job) {
     link.download = `video-${job.id}.mp4`;
     link.textContent = 'Tải MP4';
     btns.append(link);
+    const contactButton = document.createElement('button');
+    contactButton.className = 'button secondary';
+    contactButton.textContent = 'Tạo contact sheet';
+    contactButton.onclick = () => run(async () => {
+      contactButton.disabled = true; contactButton.textContent = 'Đang tạo sheet...';
+      try {
+        const result = await api(`/api/projects/${project.id}/renders/${job.id}/contact-sheet`, { method: 'POST' });
+        const preview = document.createElement('div'); preview.className = 'contact-sheet-preview';
+        const image = document.createElement('img'); image.src = `${result.url}?v=${Date.now()}`; image.alt = `Contact sheet gồm ${result.samples} frame của revision ${job.revision}`;
+        const download = document.createElement('a'); download.href = result.url; download.download = `revision-${job.revision}-contact-sheet.png`; download.textContent = 'Tải contact sheet PNG';
+        preview.append(image, download); row.append(preview);
+        contactButton.textContent = 'Tạo lại contact sheet'; contactButton.disabled = false;
+      } catch (error) { contactButton.disabled = false; contactButton.textContent = 'Tạo contact sheet'; throw error; }
+    });
+    btns.append(contactButton);
   }
   if (job.status === 'failed') {
     const logBtn = document.createElement('button'); logBtn.className = 'button ghost';

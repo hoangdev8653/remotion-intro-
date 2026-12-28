@@ -1,8 +1,10 @@
 import { z } from "zod";
-import type { AssetCatalogEntry, MotionId, VideoPlan, VideoScene } from "./plan.ts";
+import { visualLayerSchema, type AssetCatalogEntry, type MotionId, type VideoPlan, type VideoScene } from "./plan.ts";
 import { sceneRegistry } from "../registry/scenes.ts";
 import { compileTimeline } from "./timeline.ts";
 import { capabilityPrompt } from "./capabilities.ts";
+import { planVisualBeats } from "./visualBeats.ts";
+import { stableHash } from "./planner.ts";
 
 const aiSceneSchema = z.object({
   type: z.enum(["hook", "text-story", "image-story", "comparison", "features", "video-clip", "gallery", "outro"]),
@@ -22,6 +24,7 @@ const aiSceneSchema = z.object({
   layoutId: z.string().max(80),
   assetIds: z.array(z.string()).max(4),
   items: z.array(z.object({ title: z.string().max(80), text: z.string().max(140) })).max(4),
+  layers: z.array(visualLayerSchema).max(16).optional(),
 });
 const aiDirectionSchema = z.object({
     themeId: z.enum(["modern", "classic", "cyberpunk"]),
@@ -121,11 +124,17 @@ export function applyAiProposal(base: VideoPlan, proposal: unknown, assets: Asse
   const images = assets.filter((asset) => asset.type === "image" && asset.status === "ready");
   const videos = assets.filter((asset) => asset.type === "video" && asset.status === "ready");
   const sfxAssets = assets.filter((asset) => asset.type === "audio" && asset.status === "ready" && /^sfx-/i.test(asset.url.split("/").pop() || ""));
+  const plannedLayouts: string[] = [];
+  const plannedMotions: MotionId[] = [];
   const usedSourceParts = new Set<number>();
   let lastSourcePart = 0;
   const scenes: VideoScene[] = proposedScenes.map((item, index) => {
     const original = base.scenes[index] || base.scenes[0];
-    if (!autoStoryboard && original.lock.all) return original;
+    if (!autoStoryboard && original.lock.all) {
+      plannedLayouts.push(original.layoutId);
+      plannedMotions.push(original.motion.id);
+      return original;
+    }
     let type = index === 0 ? "hook" : item.type;
     if (autoStoryboard && index === proposedScenes.length - 1) type = "outro";
     if (index > 0 && type === "hook") type = "text-story";
@@ -139,10 +148,22 @@ export function applyAiProposal(base: VideoPlan, proposal: unknown, assets: Asse
     if (visualMode === "image" && type !== "hook" && type !== "outro" && type !== "video-clip" && type !== "gallery") type = "image-story";
     if (visualMode === "graphics" && type === "image-story") type = "text-story";
     const definition = sceneRegistry.find((entry) => entry.id === type)!;
-    const layoutId = type === "hook" && visualMode === "image" ? "hook.full" : type === "image-story" ? "image.full" : definition.layouts.includes(item.layoutId) ? item.layoutId : original.type === type && definition.layouts.includes(original.layoutId) ? original.layoutId : definition.layouts[0];
+    let layoutId = type === "hook" && visualMode === "image" ? "hook.full" : type === "image-story" ? "image.full" : definition.layouts.includes(item.layoutId) ? item.layoutId : original.type === type && definition.layouts.includes(original.layoutId) ? original.layoutId : definition.layouts[0];
+    const layoutLocked = !autoStoryboard && original.lock.fields?.includes("layoutId");
+    if (!layoutLocked && plannedLayouts.at(-1) === layoutId) {
+      const alternatives = definition.layouts.filter((candidate) => candidate !== layoutId);
+      if (alternatives.length) layoutId = alternatives[stableHash(`${base.projectId}:layout:${index}:${item.title}`) % alternatives.length];
+    }
+    plannedLayouts.push(layoutId);
     const motionChoices = definition.supportedMotions.filter((motion) => motion !== "none");
-    const motionId: MotionId = (!autoStoryboard && original.lock.fields?.includes("motion") && definition.supportedMotions.includes(original.motion.id)
+    let motionId: MotionId = (!autoStoryboard && original.lock.fields?.includes("motion") && definition.supportedMotions.includes(original.motion.id)
       ? original.motion.id : item.motionId && definition.supportedMotions.includes(item.motionId) ? item.motionId : motionChoices[(index + item.title.length) % Math.max(1, motionChoices.length)] || "none") as MotionId;
+    const motionLocked = !autoStoryboard && original.lock.fields?.includes("motion");
+    if (!motionLocked && plannedMotions.slice(-2).includes(motionId)) {
+      const alternatives = motionChoices.filter((candidate) => !plannedMotions.slice(-2).includes(candidate as MotionId));
+      if (alternatives.length) motionId = alternatives[stableHash(`${base.projectId}:motion:${index}:${item.title}`) % alternatives.length] as MotionId;
+    }
+    plannedMotions.push(motionId);
     const title = item.title.trim();
     const text = item.text.trim();
     const selectedParts = [...(item.sourcePartIndexes || [])].sort((a, b) => a - b).filter((part) => part > lastSourcePart && part <= sourceParts.length && !usedSourceParts.has(part));
@@ -164,15 +185,18 @@ export function applyAiProposal(base: VideoPlan, proposal: unknown, assets: Asse
       : type === "hook" && visualMode === "image" && selectedImages[0] ? [{ assetId: selectedImages[0].id, role: "primary", fit: "cover" }]
       : type === "video-clip" ? [{ assetId: selectedVideo!.id, role: "primary", fit: "cover", mute: true }]
       : type === "gallery" ? selectedImages.slice(0, 4).map((asset, position) => ({ assetId: asset.id, role: position === 0 ? "primary" : "secondary", fit: "cover" })) : [];
+    const allowedLayerAssets = new Set(placements.map((placement) => placement.assetId));
+    const layers = (item.layers || []).filter((layer) => layer.type !== "image" || allowedLayerAssets.has(layer.assetId));
     const requestedDuration = item.durationMs || Math.max(3000, Math.round(narration.split(/\s+/).length / 2.2 * 1000));
     const durationMs = autoStoryboard ? Math.max(definition.minDurationMs, Math.min(definition.maxDurationMs, requestedDuration)) : original.durationMs;
     return { ...original, id: autoStoryboard ? `${base.projectId}-scene-${String(index + 1).padStart(3, "0")}` : original.id,
       lock: autoStoryboard ? {} : original.lock, durationMs, type, layoutId, title: title || undefined, speakerText: narration,
       assets: placements,
       motion: { ...original.motion, id: motionId }, transitionIn: autoStoryboard ? { id: index === 0 ? "cut" : item.transitionId || (["crossfade", "wipe", "slide-left", "zoom"] as const)[index % 4], durationMs: index === 0 || item.transitionId === "cut" ? 0 : item.transitionId === "flip-3d" ? 750 : 600 } : original.transitionIn,
-      data: { ...data, ...visualData, ...(autoStoryboard ? { sourcePartIndexes: selectedParts } : {}) } };
+      data: { ...data, ...visualData, ...(autoStoryboard ? { sourcePartIndexes: selectedParts } : {}) },
+      ...(autoStoryboard ? { layers } : layers.length ? { layers } : {}) };
   });
-  const plan = { ...base, scenes, themeId: parsed.direction?.themeId || base.themeId, styleProfileId: parsed.direction?.styleProfileId || base.styleProfileId,
+  const plan = { ...base, schemaVersion: scenes.some((scene) => scene.layers?.length) ? 3 as const : base.schemaVersion, scenes, themeId: parsed.direction?.themeId || base.themeId, styleProfileId: parsed.direction?.styleProfileId || base.styleProfileId,
     creativeDirection: parsed.direction ? { summary: parsed.direction.summary, visualRationale: parsed.direction.visualRationale, musicSuggestion: parsed.direction.musicSuggestion } : base.creativeDirection,
     audio: autoStoryboard ? { ...base.audio, voice: null } : base.audio,
     planner: { kind: "ollama" as const, model, version: autoStoryboard ? "ollama-storyboard-2" : "ollama-director-1" } };
@@ -255,6 +279,16 @@ export function applyAiProposal(base: VideoPlan, proposal: unknown, assets: Asse
       }
     }
   }
+  for (const scene of plan.scenes) {
+    if (!scene.layers?.length) continue;
+    scene.layers = scene.layers.flatMap((layer) => {
+      const scale = Math.min(1, scene.durationMs / Math.max(1, layer.endMs));
+      const startMs = Math.min(scene.durationMs - 1, Math.round(layer.startMs * scale));
+      const endMs = Math.min(scene.durationMs, Math.max(startMs + 1, Math.round(layer.endMs * scale)));
+      if (endMs <= startMs) return [];
+      return [{ ...layer, startMs, endMs, motion: { ...layer.motion, durationMs: Math.min(layer.motion.durationMs, endMs - startMs) } }];
+    });
+  }
   return { ...plan, targetDurationMs: Math.round(compileTimeline(plan).durationInFrames * 1000 / plan.canvas.fps), durationPolicy: "manual" as const };
 }
 
@@ -263,13 +297,14 @@ export async function generateAiProposal(input: { model: string; script: string;
   const sfxMedia = input.assets.filter((asset) => asset.type === "audio" && asset.status === "ready" && /^sfx-/i.test(asset.url.split("/").pop() || "")).map((asset) => ({ id: asset.id, name: asset.url.split("/").pop() || asset.id }));
   const locked = input.base.scenes.map((scene, index) => scene.lock.all ? index + 1 : null).filter(Boolean);
   const timeline = compileTimeline(input.base);
+  const visualBeats = planVisualBeats(input.base);
   const slots = timeline.scenes.map((timed, index) => {
     const startMs = Math.round(timed.startFrame * 1000 / timeline.fps);
     const endMs = Math.round(timed.endFrame * 1000 / timeline.fps);
     const captions = input.base.captions.segments.filter((caption) => caption.startMs < endMs && caption.endMs > startMs).map((caption) => caption.text).join(" ");
     const baseScene = input.base.scenes[index];
     const fallback = baseScene.speakerText || (Array.isArray(baseScene.data.lines) ? baseScene.data.lines.join(" ") : "") || String(baseScene.data.caption || baseScene.title || "");
-    return { scene: index + 1, startMs, endMs, currentTitle: baseScene.title || "", sourceText: (captions || fallback).slice(0, 900) };
+    return { scene: index + 1, startMs, endMs, currentTitle: baseScene.title || "", sourceText: (captions || fallback).slice(0, 900), assignedMedia: baseScene.assets.map((placement) => placement.assetId), visualBeats: visualBeats[index].beats };
   });
   const allowedLayouts = Object.fromEntries(sceneRegistry.map((entry) => [entry.id, entry.layouts]));
   const sourceParts = input.autoStoryboard ? splitSourceParts(input.script) : [];
@@ -281,9 +316,11 @@ export async function generateAiProposal(input: { model: string; script: string;
       ? "Create a complete vertical-video storyboard from the script. YOU decide the total duration within a 60-90 second goal, with 10-15 scenes for a video around 75-85 seconds. The editor requires 9-15 distinct visual scenes; split long paragraphs at natural thought boundaries. Aim for 4-8 seconds per scene, never let a single scene hold the same visual treatment for over 9 seconds except an outro that needs time for its button animation. Give consecutive shots distinct composition, graphic treatment or image prompt so the viewer sees a meaningful visual change, not just a repeated background. The sum of durationMs minus about 600ms per transition MUST be at most 90000ms. Follow spoken pacing around 2-3 Vietnamese words per second. Shorten the source carefully to fit; keep the factual story order. Do not copy the previous timeline."
       : `Create exactly ${input.base.scenes.length} vertical-video scenes. Each output scene corresponds to the same numbered timeline slot below.`,
     input.autoStoryboard ? "Use only facts present in the source script. For every scene choose sourcePartIndexes from the numbered source parts below, in ascending order. Do not repeat an index across scenes. Select enough source words for 2-3 spoken Vietnamese words per second, roughly 150-210 words total for a 60-90 second video. Narration will be assembled verbatim from these parts, so choose complete thoughts. Do not invent dates, quotes, people, events or numbers. Keep source order." : "Use only words and facts stated in each slot's sourceText. Do not invent dates, quotes, people, events or numbers. Keep source order and Vietnamese language.",
-    "Choose varied scene types and layouts that fit each slot; avoid repeating the same layout for adjacent slots. Decide whether each scene needs a topic-appropriate illustration (visualMode=image) or motion graphics/icons (visualMode=graphics). Narrative action, places and physical objects usually need an image; explanations, lists, comparisons and outro can use graphics. For image scenes use image-story even when no media is uploaded yet; leave assetIds empty until the user uploads an illustration to that scene. Do not assign a project-wide image to a scene. Scene 1 is hook; outro only at the end. Features needs 2-4 items, comparison exactly 2. Keep two-item comparison and text-only scenes around 4-9 seconds. If their narration needs more than 10 seconds, divide it into consecutive scenes with distinct visual treatments instead of holding one frame for the entire narration.",
+    "Choose varied scene types and layouts that fit each slot; avoid repeating a layout in adjacent scenes and avoid using the same non-none motion in three consecutive scenes when the scene registry offers another supported choice. Keep intentional stillness when it supports the story. Decide whether each scene needs a topic-appropriate illustration (visualMode=image) or motion graphics/icons (visualMode=graphics). Narrative action, places and physical objects usually need an image; explanations, lists, comparisons and outro can use graphics. For image scenes use image-story even when no media is uploaded yet; leave assetIds empty until the user uploads an illustration to that scene. Do not assign a project-wide image to a scene. Scene 1 is hook; outro only at the end. Features needs 2-4 items, comparison exactly 2. Keep two-item comparison and text-only scenes around 4-9 seconds. If their narration needs more than 10 seconds, divide it into consecutive scenes with distinct visual treatments instead of holding one frame for the entire narration.",
     "The available numberCounter effect renders a full-screen count-up with ease-out and a progress bar. Select type=text-story and visualMode=graphics for it. Use only when the exact integer is spoken in this scene, and never for years or dates. Prefer a short scene around 4-7 seconds for a statistic; split longer narration into another scene rather than holding the finished number motionless.",
     "Transitions actually implemented: cut, crossfade, slide-left, slide-right, wipe, zoom, iris and flip-3d. For a storyboard with at least five scenes, use at least three distinct transition styles. Choose by story beat: crossfade for a calm passage, wipe for time or location change, zoom for a close-up, iris for a reveal. Use flip-3d only at a major chapter break. The transition lasts around 600-850ms; avoid consecutive dramatic effects. Scene-type names are editor metadata, never visible labels in the video. The outro displays only its title and animated subscribe button with bell; comment and follow invitations belong in narration, not on-screen text.",
+    "Optional V3 layers: use up to 2 simple layers on a scene only when they improve a clear beat (such as a short keyword or line reveal). Each layer uses normalized x/y/width/height from 0 to 1 and local startMs/endMs inside scene durationMs, zIndex 1-8, and motion {id: none|fade|rise|slide, durationMs}. Supported types: text {text,color,fontSize,fontWeight,align}, shape {shape: rect|circle,fill,stroke?,strokeWidth}, line {color,strokeWidth}, overlay {color}, image {assetId,fit}. Image assetId must be in that timeline slot's assignedMedia list. Use hex colors, keep layers out of the subtitle safe area, and omit layers where they add no clear value.",
+    "Each timeline slot may include visualBeats. Their startMs/endMs are local to that scene and come from supplied caption cues; use them to time an optional layer reveal when it fits. A beat is a cue-level interval, not word-level alignment. Never alter caption text or invent finer timestamps.",
     "The outro title must summarize the story's final idea, not merely repeat the channel name. Its invitation to comment and follow should remain in speakerText for voice creation, while the visual CTA is the animated subscribe button and bell.",
     "Available visual effect: numberCounter {value, label, suffix?}. Use it for a meaningful integer statistic explicitly spoken in that scene's source words, on a graphics scene; the number animates from zero and slows near the exact value. Never invent a statistic or use it for years, dates, identifiers or unsupported numbers. Omit it otherwise. For each scene return type, title, text, narration, sourcePartIndexes, visualMode, imagePrompt, graphicTemplate, iconId, motionId, transitionId, numberCounter when appropriate, durationMs, layoutId, assetIds, items. Choose the iconId by meaning when graphics are used; do not use a generic icon for a concrete historical event that needs an image. Choose motionId and transitionId for the intended pacing. The flip-3d transition is available for rare dramatic chapter changes; use restrained transitions in documentary scenes. Avoid a scene staying visually static for many seconds; vary image, typography and graphic layouts. For a fresh storyboard sourcePartIndexes is required and selects the exact source words for voice; narration is a short preview of those chosen parts. Text is a short on-screen excerpt. Scenes describing physical action, places, ships, movement or an ambush should use an illustration; do not substitute an icon for the story. For graphics choose graphicTemplate: orbit for introductions and conclusions, constellation for reflective storytelling, diagram for plans, comparisons and factual explanations. Write every imagePrompt entirely in English even when the script and on-screen text are Vietnamese. Each imagePrompt must describe the actual setting and action, identify the appropriate era (for example a historical 13th-century reconstruction or a present-day scene), subjects, environment, camera framing, lighting, and vertical 9:16 composition. Reserve a visually quiet upper area for headline and description, and a safe lower area for subtitles. Historical scenes must exclude modern objects and must say historical reconstruction, not archival footage. Avoid unsupported factual details, lettering, logos and watermarks. If visualMode=graphics, imagePrompt is empty. Use [] for unused assetIds/items. LayoutId must be allowed for the selected type.",
     input.autoStoryboard ? "This is a fresh storyboard. The first scene is a hook and the last is an outro. The outro must include the source parts containing the spoken invitation to comment and follow Hôm Nay Có Gì. No scene positions are fixed." : `Scene positions locked by the editor (keep their index): ${locked.join(", ") || "none"}.`,

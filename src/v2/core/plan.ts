@@ -15,6 +15,24 @@ export type SceneType =
 export type TransitionId = "cut" | "crossfade" | "slide-left" | "slide-right" | "wipe" | "zoom" | "iris" | "flip-3d";
 export type MotionId = "none" | "fade" | "rise" | "slide" | "stagger" | "ken-burns";
 export type LayoutId = string;
+export type VisualLayerMotionId = "none" | "fade" | "rise" | "slide";
+type VisualLayerBase = {
+  id: string;
+  startMs: number;
+  endMs: number;
+  zIndex: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  motion: { id: VisualLayerMotionId; durationMs: number };
+};
+export type VisualLayer =
+  | (VisualLayerBase & { type: "image"; assetId: string; fit: "cover" | "contain" })
+  | (VisualLayerBase & { type: "text"; text: string; color: string; fontSize: number; fontWeight: number; align: "left" | "center" | "right" })
+  | (VisualLayerBase & { type: "shape"; shape: "rect" | "circle"; fill: string; stroke?: string; strokeWidth: number })
+  | (VisualLayerBase & { type: "line"; color: string; strokeWidth: number })
+  | (VisualLayerBase & { type: "overlay"; color: string });
 
 export type AssetPlacement = {
   assetId: string;
@@ -41,10 +59,11 @@ export type SceneBase = {
 
 export type VideoScene = SceneBase & {
   data: Record<string, unknown>;
+  layers?: VisualLayer[];
 };
 
 export type VideoPlan = {
-  schemaVersion: 2;
+  schemaVersion: 2 | 3;
   id: string;
   projectId: string;
   revision: number;
@@ -81,6 +100,24 @@ const sceneTypes: SceneType[] = ["hook", "image-story", "video-clip", "compariso
 
 const msSchema = z.number().finite().int().nonnegative();
 const textSchema = z.string().trim().min(1);
+const layerBaseSchema = z.object({
+  id: textSchema.max(100),
+  startMs: msSchema,
+  endMs: msSchema,
+  zIndex: z.number().int().min(-10).max(50),
+  x: z.number().finite().min(0).max(1),
+  y: z.number().finite().min(0).max(1),
+  width: z.number().finite().min(0.001).max(1),
+  height: z.number().finite().min(0.001).max(1),
+  motion: z.object({ id: z.enum(["none", "fade", "rise", "slide"]), durationMs: msSchema.max(5000) }),
+});
+export const visualLayerSchema = z.discriminatedUnion("type", [
+  layerBaseSchema.extend({ type: z.literal("image"), assetId: textSchema.max(160), fit: z.enum(["cover", "contain"]) }),
+  layerBaseSchema.extend({ type: z.literal("text"), text: z.string().max(500), color: z.string().regex(/^#[\da-fA-F]{6}$/), fontSize: z.number().finite().min(8).max(240), fontWeight: z.number().int().min(100).max(900), align: z.enum(["left", "center", "right"]) }),
+  layerBaseSchema.extend({ type: z.literal("shape"), shape: z.enum(["rect", "circle"]), fill: z.string().regex(/^#[\da-fA-F]{6}$/), stroke: z.string().regex(/^#[\da-fA-F]{6}$/).optional(), strokeWidth: z.number().finite().min(0).max(40) }),
+  layerBaseSchema.extend({ type: z.literal("line"), color: z.string().regex(/^#[\da-fA-F]{6}$/), strokeWidth: z.number().finite().min(1).max(40) }),
+  layerBaseSchema.extend({ type: z.literal("overlay"), color: z.string().regex(/^#[\da-fA-F]{6}(?:[\da-fA-F]{2})?$/) }),
+]);
 const placementSchema = z.object({
   assetId: textSchema,
   role: z.enum(["primary", "secondary", "background", "overlay"]),
@@ -103,6 +140,7 @@ const sceneBaseSchema = z.object({
   motion: z.object({ id: z.enum(["none", "fade", "rise", "slide", "stagger", "ken-burns"]), intensity: z.enum(["subtle", "normal", "strong"]).optional() }),
   transitionIn: z.object({ id: z.enum(["cut", "crossfade", "slide-left", "slide-right", "wipe", "zoom", "iris", "flip-3d"]), durationMs: msSchema }),
   lock: z.object({ all: z.boolean().optional(), fields: z.array(textSchema).max(50).optional() }),
+  layers: z.array(visualLayerSchema).max(16).optional(),
 });
 const sceneSchemaFor = (type: SceneType) => sceneBaseSchema.extend({ type: z.literal(type), data: z.record(z.string(), z.unknown()) });
 const sceneSchema = z.discriminatedUnion("type", [
@@ -119,7 +157,7 @@ const audioTrackSchema = z.object({
   if (track.trimOutMs !== undefined && track.trimOutMs <= track.trimInMs) context.addIssue({ code: "custom", path: ["trimOutMs"], message: "trimOutMs must be after trimInMs" });
 });
 const planSchema = z.object({
-  schemaVersion: z.literal(2),
+  schemaVersion: z.union([z.literal(2), z.literal(3)]),
   id: textSchema,
   projectId: textSchema,
   revision: z.number().int().positive(),
@@ -151,8 +189,22 @@ const planSchema = z.object({
   plan.scenes.forEach((scene, index) => {
     if (ids.has(scene.id)) context.addIssue({ code: "custom", path: ["scenes", index, "id"], message: "Scene IDs must be unique" });
     ids.add(scene.id);
+    const layerIds = new Set<string>();
+    scene.layers?.forEach((layer, layerIndex) => {
+      if (layerIds.has(layer.id)) context.addIssue({ code: "custom", path: ["scenes", index, "layers", layerIndex, "id"], message: "Layer IDs must be unique within a scene" });
+      layerIds.add(layer.id);
+      if (plan.schemaVersion < 3) context.addIssue({ code: "custom", path: ["scenes", index, "layers", layerIndex], message: "Visual layers require schemaVersion 3" });
+      if (layer.endMs <= layer.startMs || layer.endMs > scene.durationMs) context.addIssue({ code: "custom", path: ["scenes", index, "layers", layerIndex, "endMs"], message: "Layer timing must be inside the scene and end after it starts" });
+      if (Math.round(layer.endMs * plan.canvas.fps / 1000) <= Math.round(layer.startMs * plan.canvas.fps / 1000)) context.addIssue({ code: "custom", path: ["scenes", index, "layers", layerIndex], message: "Layer timing must cover at least one output frame" });
+      if (layer.motion.durationMs > layer.endMs - layer.startMs) context.addIssue({ code: "custom", path: ["scenes", index, "layers", layerIndex, "motion", "durationMs"], message: "Layer motion cannot exceed the layer duration" });
+      if (layer.x + layer.width > 1 || layer.y + layer.height > 1) context.addIssue({ code: "custom", path: ["scenes", index, "layers", layerIndex], message: "Layer bounds must remain inside the canvas" });
+    });
   });
 });
+
+export function migratePlanToV3(plan: VideoPlan): VideoPlan {
+  return plan.schemaVersion === 3 ? structuredClone(plan) : { ...structuredClone(plan), schemaVersion: 3 };
+}
 
 /** Zod runtime validation strips unknown object keys and reports path-specific errors. */
 export function validateVideoPlan(input: unknown): ValidationResult {

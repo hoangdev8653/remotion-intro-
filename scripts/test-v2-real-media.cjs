@@ -48,6 +48,11 @@ const path = require('node:path');
     }
     assert.equal(job?.status, 'completed', JSON.stringify(job));
     assert.ok(job.outputBytes > 10000 && job.durationMs > 2500);
+    const contactSheet = await (await fetch(`${base}/api/projects/${project.id}/renders/${queued.id}/contact-sheet`, { method: 'POST' })).json();
+    assert.equal(contactSheet.samples, 1, 'contact sheet includes a representative frame for the single scene');
+    const contactImage = await fetch(`${base}${contactSheet.url}`);
+    assert.equal(contactImage.headers.get('content-type'), 'image/png');
+    assert.equal(Buffer.from(await contactImage.arrayBuffer()).subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'contact sheet is a valid PNG');
     console.log(`PASS real JPG, MP3 and SRT; preview bundle; quality API; ${job.durationMs}ms MP4 (${job.outputBytes} bytes); render wall time ${((Date.now() - renderStarted) / 1000).toFixed(1)}s; concurrency ${process.env.VIDEO_STUDIO_CONCURRENCY || 2}`);
   } finally {
     server.kill('SIGTERM');

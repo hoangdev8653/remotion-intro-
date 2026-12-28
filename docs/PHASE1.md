@@ -3,7 +3,7 @@
 ## Implemented
 
 - Added V2 plan types and Zod discriminated runtime validation in `src/v2/core/plan.ts`. It validates version, canvas/fps, IDs, time values, allowlisted scene/motion/transition IDs, audio/caption windows, arrays and text limits. Unknown object fields are stripped and unknown root keys produce warnings.
-- Added deterministic global-boundary frame compiler in `src/v2/core/timeline.ts`. It applies incoming overlap, enforces the 500ms/25% limit, rejects invalid/collapsed scenes and more than two simultaneously active scenes, and returns exclusive end frames.
+- Added deterministic global-boundary frame compiler in `src/v2/core/timeline.ts`. It applies incoming overlap, enforces the 900ms/25% limit, rejects invalid/collapsed scenes and more than two simultaneously active scenes, and returns exclusive end frames.
 - Added read-only V1 scene/subtitle adapter in `src/v2/core/migrateLegacy.ts`. It preserves legacy scene data, carries word-level legacy times as estimated precision, reports unsupported scene/audio mappings, and does not mutate source JSON.
 - Added eight scene definitions with multiple layout IDs in `src/v2/registry/scenes.ts`.
 - Added a neutral two-scene fixture and `VideoStudioV2` composition registration while retaining the existing `IntroVideo` registration.

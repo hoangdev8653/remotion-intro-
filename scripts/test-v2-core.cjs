@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 process.env.NODE_PATH = path.join(root, 'node_modules');
 require('node:module').Module._initPaths();
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'video-studio-v2-core-'));
-const files = ['src/v2/core/plan.ts', 'src/v2/core/timeline.ts', 'src/v2/core/migrateLegacy.ts', 'src/v2/core/subtitles.ts', 'src/v2/core/captionDraft.ts', 'src/v2/core/quality.ts', 'src/v2/core/capabilities.ts', 'src/v2/core/aiDirector.ts', 'src/v2/registry/scenes.ts', 'src/v2/core/planner.ts'];
+const files = ['src/v2/core/plan.ts', 'src/v2/core/timeline.ts', 'src/v2/core/migrateLegacy.ts', 'src/v2/core/subtitles.ts', 'src/v2/core/captionDraft.ts', 'src/v2/core/quality.ts', 'src/v2/core/capabilities.ts', 'src/v2/core/visualBeats.ts', 'src/v2/core/aiDirector.ts', 'src/v2/registry/scenes.ts', 'src/v2/core/planner.ts'];
 for (const relative of files) {
   const source = fs.readFileSync(path.join(root, relative), 'utf8');
   const result = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true } });
@@ -17,7 +17,7 @@ for (const relative of files) {
   const javascript = result.outputText.replace(/((?:from\s*|require\()\s*["'][^"']+)\.ts(["'])/g, '$1.js$2');
   fs.writeFileSync(destination, javascript);
 }
-const { validateVideoPlan } = require(path.join(out, 'src/v2/core/plan.js'));
+const { validateVideoPlan, migratePlanToV3 } = require(path.join(out, 'src/v2/core/plan.js'));
 const { compileTimeline, TimelineCompileError } = require(path.join(out, 'src/v2/core/timeline.js'));
 const { migrateLegacyScenes } = require(path.join(out, 'src/v2/core/migrateLegacy.js'));
 const { parseSubtitles } = require(path.join(out, 'src/v2/core/subtitles.js'));
@@ -25,6 +25,7 @@ const { splitLongCaptionSegments } = require(path.join(out, 'src/v2/core/subtitl
 const { sceneRegistry, validatePlanRegistryCompatibility } = require(path.join(out, 'src/v2/registry/scenes.js'));
 const { createRulePlan } = require(path.join(out, 'src/v2/core/planner.js'));
 const { checkPlanQuality } = require(path.join(out, 'src/v2/core/quality.js'));
+const { planVisualBeats } = require(path.join(out, 'src/v2/core/visualBeats.js'));
 const { applyAiProposal } = require(path.join(out, 'src/v2/core/aiDirector.js'));
 const { draftCaptionsFromPlan, captionsToSrt } = require(path.join(out, 'src/v2/core/captionDraft.js'));
 const fixture = JSON.parse(fs.readFileSync(path.join(root, 'src/v2/fixtures/minimal-plan.json'), 'utf8'));
@@ -33,6 +34,15 @@ assert.equal(valid.success, true, 'fixture validates');
 if (!valid.success) throw new Error(JSON.stringify(valid.errors));
 assert.equal(validatePlanRegistryCompatibility(valid.data).filter((issue) => issue.severity === 'error').length, 0, 'fixture matches registry');
 assert.ok(sceneRegistry.every((definition) => definition.layouts.length >= 2), 'each registered scene has multiple real layout choices');
+const layeredV3 = migratePlanToV3({ ...structuredClone(valid.data), scenes: [{ ...structuredClone(valid.data.scenes[0]), layers: [{ id: 'beat-title', type: 'text', text: 'A meaningful reveal', color: '#FFFFFF', fontSize: 72, fontWeight: 700, align: 'center', x: 0.1, y: 0.6, width: 0.8, height: 0.12, startMs: 1000, endMs: 2500, zIndex: 2, motion: { id: 'fade', durationMs: 300 } }] }] });
+assert.equal(layeredV3.schemaVersion, 3);
+assert.equal(validateVideoPlan(layeredV3).success, true, 'schemaVersion 3 accepts bounded, timed visual layers');
+const legacyLayer = { ...structuredClone(layeredV3), schemaVersion: 2 };
+assert.equal(validateVideoPlan(legacyLayer).success, false, 'schemaVersion 2 rejects V3 visual layers');
+const beatPlan = { ...structuredClone(valid.data), captions: { enabled: true, styleId: 'default', offsetMs: 0, segments: [{ id: 'cross-scene-cue', startMs: 2800, endMs: 3200, text: 'One cue crosses a scene boundary', precision: 'segment', source: 'srt' }] } };
+const mappedBeats = planVisualBeats(beatPlan);
+assert.equal(mappedBeats[0].beats[0].endMs, 3000, 'cue beat is clipped at the end of the first scene');
+assert.equal(mappedBeats[1].beats[0].startMs, 200, 'cue beat is clipped into local time in the overlapping next scene');
 const compiled = compileTimeline(valid.data);
 const splitExample = splitLongCaptionSegments([{ id: 'long', startMs: 0, endMs: 5000, text: 'Một đoạn phụ đề rất dài cần được chia để dễ đọc trên màn hình điện thoại nhỏ.' }], 30);
 assert.ok(splitExample.length > 1);
@@ -50,7 +60,7 @@ assert.equal(aiPlan.themeId, 'classic', 'AI chooses the video theme');
 assert.equal(aiPlan.styleProfileId, 'documentary', 'AI chooses the video style');
 assert.match(aiPlan.creativeDirection.musicSuggestion, /strings/, 'AI can suggest optional music');
 assert.equal(aiPlan.scenes[1].data.iconId, 'book', 'AI chooses the scene icon');
-assert.equal(aiPlan.scenes[1].motion.id, 'rise', 'AI chooses supported motion');
+assert.ok(sceneRegistry.find((definition) => definition.id === aiPlan.scenes[1].type).supportedMotions.includes(aiPlan.scenes[1].motion.id), 'AI motion diversity keeps the selected motion supported by the scene');
 assert.equal(aiPlan.scenes[1].speakerText, 'A sourced explanation');
 assert.equal(validateVideoPlan(aiPlan).success, true, 'AI proposal produces a schema-valid plan');
 const flipPlan = structuredClone(aiPlan);
@@ -108,6 +118,21 @@ const repeatedPart = applyAiProposal(valid.data, { scenes: [
 assert.equal(repeatedPart.scenes.length, 5, 'duplicate source part does not create an empty scene');
 assert.throws(() => applyAiProposal(valid.data, { scenes: [] }, [], 'fixture-model'), /Too small|expected/);
 assert.equal(checkPlanQuality(valid.data, []).some((issue) => issue.level === 'error'), false, 'media-free fixture passes quality asset checks');
+const quietScene = { ...structuredClone(valid.data), scenes: [{ ...structuredClone(valid.data.scenes[0]), type: 'text-story', layoutId: 'text.center', durationMs: 6000, assets: [], motion: { id: 'none' }, data: { lines: ['A quiet scene'] } }], captions: { enabled: false, styleId: 'default', offsetMs: 0, segments: [] } };
+assert.ok(checkPlanQuality(quietScene, []).some((issue) => issue.code === 'static-scene'), 'long scene with no authored visual changes is warned');
+const repeatedVisuals = { ...structuredClone(quietScene), scenes: Array.from({ length: 4 }, (_, index) => ({ ...quietScene.scenes[0], id: `repeat-${index}`, type: 'text-story', layoutId: 'text.center', durationMs: 4000, motion: { id: 'rise' }, data: { lines: ['Repeated visual'] } })) };
+const repeatedIssues = checkPlanQuality(repeatedVisuals, []);
+assert.ok(repeatedIssues.some((issue) => issue.code === 'repeated-layout'), 'repeated layout run is reported');
+assert.ok(repeatedIssues.some((issue) => issue.code === 'repeated-motion'), 'repeated motion run is reported');
+assert.ok(repeatedIssues.some((issue) => issue.code === 'repeated-scene-type'), 'long repeated scene-type run is reported');
+const cuedScene = { ...structuredClone(quietScene), captions: { enabled: true, styleId: 'default', offsetMs: 0, segments: [
+  { id: 'cue-1', startMs: 0, endMs: 2000, text: 'First cue', precision: 'segment', source: 'srt' },
+  { id: 'cue-2', startMs: 2000, endMs: 4000, text: 'Second cue', precision: 'segment', source: 'srt' },
+  { id: 'cue-3', startMs: 4000, endMs: 6000, text: 'Third cue', precision: 'segment', source: 'srt' },
+] } };
+assert.equal(checkPlanQuality(cuedScene, []).some((issue) => issue.code === 'static-scene'), false, 'caption cue changes count as authored visual activity');
+const intentionalStatic = { ...structuredClone(quietScene), scenes: [{ ...quietScene.scenes[0], data: { lines: ['A quiet scene'], allowStatic: true, staticReason: 'Hold on the memorial image' } }] };
+assert.equal(checkPlanQuality(intentionalStatic, []).some((issue) => issue.code === 'static-scene'), false, 'documented intentional stillness is exempt');
 const brokenQuality = checkPlanQuality({ ...valid.data, scenes: valid.data.scenes.map((scene, index) => index === 0 ? { ...scene, assets: [{ assetId: 'missing', role: 'primary', fit: 'cover' }] } : scene) }, []);
 assert.ok(brokenQuality.some((issue) => issue.code === 'missing-media'), 'quality check reports missing media');
 assert.equal(compiled.durationInFrames, 168, 'fixture duration respects 400ms overlap');
@@ -153,6 +178,8 @@ assert.equal(validateVideoPlan(ruleA.plan).success, true, 'rule planner returns 
 assert.equal(validatePlanRegistryCompatibility(ruleA.plan).filter((issue) => issue.severity === 'error').length, 0, 'rule planner uses supported layouts and asset counts');
 assert.equal(compileTimeline(ruleA.plan).durationInFrames, 900, 'rule planner targets an exact 30 second output including transitions');
 assert.ok(ruleA.plan.scenes.some((scene) => scene.type === 'gallery'), 'provided images are assigned to a gallery scene');
+assert.equal(ruleA.plan.scenes.some((scene, index) => index > 0 && scene.layoutId === ruleA.plan.scenes[index - 1].layoutId), false, 'rule planner avoids adjacent repeated layouts');
+assert.equal(ruleA.plan.scenes.some((scene, index) => index > 0 && scene.motion.id === ruleA.plan.scenes[index - 1].motion.id && sceneRegistry.find((definition) => definition.id === scene.type).supportedMotions.some((motion) => motion !== 'none' && motion !== scene.motion.id)), false, 'rule planner varies motion whenever the scene supports an alternative');
 const varied = createRulePlan({ ...ruleInput, seed: 'another-seed', recentFingerprints: [ruleA.fingerprint] });
 assert.notEqual(varied.fingerprint, ruleA.fingerprint, 'seed and recent history affect layout diversity');
 assert.throws(() => createRulePlan({ ...ruleInput, script: '' }), /Enter a script/);

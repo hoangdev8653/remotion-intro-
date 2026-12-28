@@ -100,7 +100,11 @@ async function waitForServer(url, child) {
     const concurrentRevisions = await Promise.all([1, 2].map(() => fetch(`${base}/api/projects/${project.id}/revisions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan: revisionTwoPlan }) })));
     assert.deepEqual(concurrentRevisions.map((response) => response.status).sort(), [201, 409], 'concurrent revision writes detect conflicts');
 
-    const imagePath = path.join(root, 'out', 'v2-hook-frame.png');
+    let imagePath = path.join(root, 'out', 'v2-hook-frame.png');
+    if (!(await fs.stat(imagePath).then(() => true).catch(() => false))) {
+      imagePath = path.join(dataRoot, 'api-image-fixture.png');
+      execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x26364a:s=640x960', '-frames:v', '1', imagePath], { stdio: 'ignore' });
+    }
     const image = await fs.readFile(imagePath);
     const upload = await fetch(`${base}/api/projects/${project.id}/assets`, { method: 'POST', headers: { 'x-file-name': 'fixture.png', 'x-asset-type': 'image', 'content-type': 'application/octet-stream' }, body: image });
     const asset = await upload.json();
